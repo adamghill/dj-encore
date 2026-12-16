@@ -1,0 +1,73 @@
+import? '../dj-presto/just/dj-presto-shared.justfile'
+
+# List commands
+_default:
+    just --list --unsorted --justfile {{ justfile() }} --list-heading $'Available commands:\n'
+
+# Set up .venv and build the Rust extension into it; re-run after any change under src/
+sync:
+    uv sync
+    uv run maturin develop --release
+    uvx prek install
+
+# Run unit tests: everything compared with stock DjangoJSONEncoder
+test *ARGS:
+    .venv/bin/python -m pytest tests/unit {{ ARGS }}
+
+# Run the fuzz tests with HYPOTHESIS_PROFILE=thorough
+fuzz *ARGS:
+    HYPOTHESIS_PROFILE=thorough .venv/bin/python -m pytest tests/unit -k fuzz {{ ARGS }}
+
+# The CI matrix (python x django) locally, via nox + uv
+matrix *ARGS="-s tests":
+    uvx nox {{ ARGS }}
+
+# Stock vs dj-encore on the plan's payloads; output checked identical first
+bench *ARGS:
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/bench.py {{ ARGS }}
+
+# Where the time goes: per-value costs of default, the 10,000-row payload in parts
+bench-micro:
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/micro.py
+
+# dj-encore vs stock, json, simplejson, ujson, orjson and msgspec; filter cases by label words
+compare *ARGS:
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/compare.py {{ ARGS }}
+
+# Django's own test suite: test-django-suite, test-django-suite-all (dj-presto's
+# just/dj-presto-shared.justfile)
+suite_settings := "djencore_sqlite"
+suite_runtests_args := "--parallel=auto"
+suite_packages := ""
+
+# Lint Python
+lint:
+    .venv/bin/ruff check python tests ci noxfile.py
+    .venv/bin/ruff format --check python tests ci noxfile.py
+
+# Format Python
+fmt:
+    .venv/bin/ruff format python tests ci noxfile.py
+    .venv/bin/ruff check --fix python tests ci noxfile.py
+
+# Check types
+type *ARGS="python":
+    .venv/bin/ty check {{ ARGS }}
+
+# Lint Rust
+rust:
+    cargo fmt --check
+    cargo clippy -- -D warnings
+
+# Build this Python's wheel and the sdist into dist/ (release.yml builds every Python's)
+build:
+    rm -rf dist
+    uv run maturin build --release --out dist
+    uv run maturin sdist --out dist
+
+# Lint everything, type, and test
+check:
+    just lint
+    just type
+    just rust
+    just test

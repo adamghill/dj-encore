@@ -1,0 +1,19 @@
+[package]
+name = "dj-encore"
+version = "0.0.1"
+edition = "2021"
+
+[lib]
+name = "_encore"
+crate-type = ["cdylib"]
+
+[dependencies]
+# No abi3: the engine reads str and datetime objects through CPython's C API (PyUnicode_DATA,
+# PyDateTime_GET_*), which the stable ABI doesn't offer. Wheels are per Python version.
+itoa = "1"
+pyo3 = { version = "0.26", features = ["extension-module"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

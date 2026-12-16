@@ -1,0 +1,2 @@
+# Dotted test names allowed to fail under dj_encore while passing stock. Empty: any difference
+# from stock in Django's suite is a bug.

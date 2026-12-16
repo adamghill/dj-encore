@@ -1,0 +1,107 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "dj-encore"
+version = "0.0.1"
+description = "Django's JSON encoder in Rust: the same output as DjangoJSONEncoder, in a fraction of the time."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Adam Hill" }]
+dependencies = ["django>=5.2"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Rust",
+]
+
+[project.urls]
+Homepage = "https://github.com/adamghill/dj-encore"
+Source = "https://github.com/adamghill/dj-encore"
+Issues = "https://github.com/adamghill/dj-encore/issues"
+
+[dependency-groups]
+bench = [
+    "msgspec>=0.23.0",
+    "orjson>=3.13.0",
+    "simplejson>=4.3.0",
+    "ujson>=6.1.0",
+]
+dev = [
+    "maturin>=1.5,<2",
+    "ruff",
+    "ty",
+    "nox",
+    "pytest",
+    "hypothesis>=6.100",
+    "tzdata",
+]
+
+[tool.uv]
+# bench: the libraries tests/bench/compare.py measures against
+default-groups = ["dev", "bench"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "dj_encore._encore"
+features = ["pyo3/extension-module"]
+# Wheels are per Python version (cp311-cp314), not abi3: see Cargo.toml.
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["tests", "tests/unit"]
+
+[tool.ruff]
+src = ["python", "tests", "tests/unit"]
+line-length = 100
+
+[tool.ruff.lint]
+# The shared rule set (dj-presto's docs/conventions.md). Keep it the same in every library.
+select = [
+    "E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "FURB", "PERF", "RUF",
+    "A",    # shadowing builtins
+    "BLE",  # `except Exception` needs `# noqa: BLE001 - <why>` (AGENTS.md)
+    "ERA",  # commented-out code
+    "PT",   # pytest
+    "S",    # security: review each hit, `# noqa: Sxxx - <why>` if intended
+    "T20",  # print()
+    "PLE", "PLW", "PLR5501",
+]
+ignore = [
+    "E501",     # the formatter decides line length
+    "PLW0603",  # install state and kill switches are module globals on purpose
+    "RUF005",   # `a + [b]` vs `[*a, b]`: style only
+    "RUF012",   # Django declares class-level lists and dicts (Meta, settings-like classes)
+    "PT006",    # parametrize names as a string: style only
+    "PT018",    # one assert per condition: style only
+    "S101",     # assert
+    "PLW0108",  # `lambda: f(x).g()` -> `f(x).g` would run f(x) early
+    "FURB157",  # Decimal("1") vs Decimal(1): string forms keep Decimal("1") / Decimal("1.0") side by side
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E402", "S", "T20", "BLE001", "PLW", "PERF", "RUF001"]
+"ci/**" = ["S", "T20", "BLE001"]
+
+[tool.ty.src]
+# Package code only (dj-presto's docs/conventions.md)
+include = ["python"]
+
+[tool.ty.environment]
+python = ".venv"
