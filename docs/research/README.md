@@ -9,3 +9,4 @@ tested). Run the third-party ones in an isolated env, e.g.
   `json.dumps` on a small corpus.
 - `edges.py`: stock's behaviour on the edge cases in "Output rules" (run on each Python).
 - `depth.py`: where deep nesting hits RecursionError.
+- `narrow-prototype/`: the narrow encoder of ADR 0011 (code, tests, benchmarks; see its README).

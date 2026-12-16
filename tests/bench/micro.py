@@ -22,7 +22,7 @@ configure()
 
 from django.core.serializers.json import DjangoJSONEncoder
 
-from dj_encore import _encore
+from dj_encore import _encore, encoder
 from dj_encore.encoder import STOCK_DEFAULT
 
 N = 20_000
@@ -91,10 +91,13 @@ def main():
     parts = {
         "structure only (values pre-formatted)": lambda: json.dumps(pre),
         "structure + a free default (constant)": lambda: json.dumps(data, default=lambda o: ""),
-        "dj-encore": lambda: json.dumps(data, cls=DjangoJSONEncoder),
+        "dj-encore, native default only": lambda: json.dumps(data, cls=DjangoJSONEncoder),
+        "dj-encore (narrow encoder)": lambda: json.dumps(data, cls=DjangoJSONEncoder),
     }
     for label, fn in parts.items():
+        encoder.set_native_encode("narrow" in label)
         print(f"{per_value(fn, 20) * N / 1e6:9.2f}  {label}")
+    encoder.set_native_encode(True)
 
 
 if __name__ == "__main__":

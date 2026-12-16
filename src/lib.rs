@@ -1,7 +1,9 @@
-//! dj-encore's native engine, phase 1: `DjangoJSONEncoder.default` in Rust.
+//! dj-encore's native engine.
 //!
-//! CPython's C encoder (`_json.c`) still encodes the structure; it calls `default(o)` for every
-//! value it doesn't know, and this is that `default`. Exact `datetime`, `date`, `time`,
+//! Two entry points. `encode` (src/narrow.rs, docs/adr/0011) encodes whole payloads made of
+//! exact builtins and Django's types, or gives up before any user code runs so stock can encode
+//! the call. Everything else goes through CPython's C encoder (`_json.c`), which calls
+//! `default(o)` for every value it doesn't know, and `default` here is that `default`. Exact `datetime`, `date`, `time`,
 //! `timedelta`, `Decimal` and `UUID` are formatted here, from their fields. Anything else
 //! (subclasses, other tzinfos, aware times, lazy strings, unknown types, a type switched off in
 //! `NATIVE_TYPES`) goes to Django's own `default`, exactly as stock: same call, same arguments,
@@ -15,6 +17,8 @@ use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 
+mod narrow;
+
 // NATIVE_TYPES bits: which types this formats itself (dj_encore/conf.py keeps the same list)
 const DATETIME: u32 = 1;
 const DATE: u32 = 2;
@@ -27,10 +31,14 @@ static MASK: AtomicU32 = AtomicU32::new(0);
 // Counters for tests (docs/conventions.md, "Check that the fast path ran")
 static NATIVE: AtomicU64 = AtomicU64::new(0);
 static STOCK: AtomicU64 = AtomicU64::new(0);
+static ENCODED: AtomicU64 = AtomicU64::new(0);
+static GAVE_UP: AtomicU64 = AtomicU64::new(0);
 
-/// What `init` was given: Django's `default` and the exact types checked by pointer.
-struct State {
+/// What `init` was given: Django's `default`, this module's `default` (to recognize it in
+/// `self.default`) and the exact types checked by pointer.
+pub(crate) struct State {
     stock_default: Py<PyAny>,
+    default: Py<PyAny>,
     timezone: Py<PyAny>,
     zoneinfo: Py<PyAny>,
     decimal: Py<PyAny>,
@@ -43,6 +51,9 @@ extern "C" {
     // CPython's instancemethod (Include/cpython/classobject.h): binds a builtin to the instance
     // like a Python function does, so `self.default` is a bound method with no Python frame.
     fn PyInstanceMethod_New(func: *mut ffi::PyObject) -> *mut ffi::PyObject;
+    // Bound methods (Include/cpython/classobject.h), not wrapped by pyo3-ffi
+    static mut PyMethod_Type: ffi::PyTypeObject;
+    fn PyMethod_Function(method: *mut ffi::PyObject) -> *mut ffi::PyObject;
 }
 
 /// Small ASCII writer on the stack: every native output is ASCII and at most ~40 bytes.
@@ -283,7 +294,7 @@ fn uuid<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'p
 }
 
 /// The native formatting of `o`, or None when stock's `default` must run.
-fn native<'py>(
+pub(crate) fn native<'py>(
     py: Python<'py>,
     state: &State,
     o: &Bound<'py, PyAny>,
@@ -353,11 +364,60 @@ fn default<'py>(
     state.stock_default.bind(py).call1((encoder, o))
 }
 
-/// Give the engine Django's `default` and the types it checks by identity. Once per process.
+/// `json.dumps(o, cls=...)`'s whole output, or None: stock's `encode` must run the call.
+///
+/// The Python caller has checked the options this can't (`ensure_ascii`, `indent`,
+/// `sort_keys`, `iterencode`, `json.encoder`'s functions). `default` is `self.default`: Django's
+/// types are formatted here only if it is dj-encore's, bound to this encoder.
 #[pyfunction]
+fn encode<'py>(
+    py: Python<'py>,
+    o: &Bound<'py, PyAny>,
+    default: &Bound<'py, PyAny>,
+    allow_nan: bool,
+    item_separator: &Bound<'py, PyAny>,
+    key_separator: &Bound<'py, PyAny>,
+) -> PyResult<Option<Bound<'py, PyAny>>> {
+    let state = STATE
+        .get(py)
+        .ok_or_else(|| PyRuntimeError::new_err("dj_encore._encore.init() wasn't called"))?;
+    let (Some(item_sep), Some(key_sep)) = (
+        unsafe { narrow::ascii_bytes(item_separator.as_ptr()) },
+        unsafe { narrow::ascii_bytes(key_separator.as_ptr()) },
+    ) else {
+        GAVE_UP.fetch_add(1, Relaxed);
+        return Ok(None);
+    };
+    let native_types = unsafe {
+        let d = default.as_ptr();
+        ffi::Py_TYPE(d) == std::ptr::addr_of_mut!(PyMethod_Type)
+            && PyMethod_Function(d) == state.default.as_ptr()
+    };
+    let mut enc = narrow::Encoder::new(py, state, native_types, allow_nan, item_sep, key_sep);
+    if !unsafe { enc.value(o.as_ptr()) } {
+        GAVE_UP.fetch_add(1, Relaxed);
+        return Ok(None);
+    }
+    ENCODED.fetch_add(1, Relaxed);
+    let out = &enc.out;
+    unsafe {
+        let s = ffi::PyUnicode_New(out.len() as ffi::Py_ssize_t, 127);
+        if s.is_null() {
+            return Err(PyErr::fetch(py));
+        }
+        std::ptr::copy_nonoverlapping(out.as_ptr(), ffi::PyUnicode_DATA(s) as *mut u8, out.len());
+        Ok(Some(Bound::from_owned_ptr(py, s)))
+    }
+}
+
+/// Give the engine Django's `default`, this module's own `default` builtin, and the types it
+/// checks by identity. Once per process.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
 fn init(
     py: Python<'_>,
     stock_default: Py<PyAny>,
+    default: Py<PyAny>,
     timezone: Py<PyAny>,
     zoneinfo: Py<PyAny>,
     decimal: Py<PyAny>,
@@ -369,6 +429,7 @@ fn init(
     }
     let state = State {
         stock_default,
+        default,
         timezone,
         zoneinfo,
         decimal,
@@ -385,16 +446,23 @@ fn set_native_types(mask: u32) {
     MASK.store(mask, Relaxed);
 }
 
-/// (native, stock): `default` calls formatted here, and those handed to Django's `default`.
+/// (default native, default stock, encoded, gave up): `default` calls formatted here and those
+/// handed to Django's `default`; `encode` calls served whole and those left to stock.
 #[pyfunction]
-fn stats() -> (u64, u64) {
-    (NATIVE.load(Relaxed), STOCK.load(Relaxed))
+fn stats() -> (u64, u64, u64, u64) {
+    (
+        NATIVE.load(Relaxed),
+        STOCK.load(Relaxed),
+        ENCODED.load(Relaxed),
+        GAVE_UP.load(Relaxed),
+    )
 }
 
 #[pyfunction]
 fn reset_stats() {
-    NATIVE.store(0, Relaxed);
-    STOCK.store(0, Relaxed);
+    for counter in [&NATIVE, &STOCK, &ENCODED, &GAVE_UP] {
+        counter.store(0, Relaxed);
+    }
 }
 
 /// A builtin wrapped as an instancemethod: set on a class, `self.default` binds like a Python
@@ -419,6 +487,7 @@ fn noop<'py>(_encoder: &Bound<'py, PyAny>, o: &Bound<'py, PyAny>) -> Bound<'py, 
 #[pymodule(gil_used = false)]
 fn _encore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(default, m)?)?;
+    m.add_function(wrap_pyfunction!(encode, m)?)?;
     m.add_function(wrap_pyfunction!(init, m)?)?;
     m.add_function(wrap_pyfunction!(set_native_types, m)?)?;
     m.add_function(wrap_pyfunction!(stats, m)?)?;

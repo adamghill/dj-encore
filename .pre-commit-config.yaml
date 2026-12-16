@@ -4,7 +4,9 @@ repos:
   - repo: builtin
     hooks:
       - id: trailing-whitespace
+        exclude: \.diff$  # a blank context line in a diff is one space
       - id: end-of-file-fixer
+        exclude: \.diff$
       - id: check-toml
       - id: check-yaml
       - id: check-merge-conflict

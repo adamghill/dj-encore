@@ -1,0 +1,20 @@
+--- python/dj_encore/patching.py	2026-12-16 13:18:03
++++ python/dj_encore/patching.py	2026-12-16 13:50:40
+@@ -17,6 +17,8 @@
+         return
+     assert DjangoJSONEncoder.__dict__["default"] is encoder.STOCK_DEFAULT, "default already set"
+     DjangoJSONEncoder.default = encoder.default
++    if encoder.NARROW:
++        DjangoJSONEncoder.encode = encoder.encode
+     _installed = True
+ 
+ 
+@@ -26,6 +28,8 @@
+     if not _installed:
+         return
+     DjangoJSONEncoder.default = encoder.STOCK_DEFAULT
++    if "encode" in DjangoJSONEncoder.__dict__:
++        del DjangoJSONEncoder.encode
+     _installed = False
+ 
+ 

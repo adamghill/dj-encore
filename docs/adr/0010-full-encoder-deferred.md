@@ -1,6 +1,6 @@
 # 0010. A full encoder identical to stock's (phase 2)
 
-Status: Deferred · 2026-12-16 · relates to [0002](0002-native-default-not-whole-encoder.md)
+Status: Deferred · 2026-12-16 · relates to [0002](0002-native-default-not-whole-encoder.md), [0011](0011-narrow-encoder-restart-on-stock.md)
 
 ## Context
 After phase 1, the 10,000-row payload takes 9.9 ms: 5.4 ms is CPython's C encoder and 1.4 ms
@@ -24,4 +24,5 @@ that payload.
 
 ## Revisit when
 An end-to-end measurement of a real endpoint (a list view in an experimental REST prototype, say) shows JSON encoding
-after phase 1 as a large share of the request.
+after phase 1 as a large share of the request. Consider [0011](0011-narrow-encoder-restart-on-stock.md)
+first.

@@ -1,22 +1,41 @@
-"""Patching Django's DjangoJSONEncoder.default, and putting it back."""
+"""Patching Django's DjangoJSONEncoder.encode and .default, and putting them back."""
 
 import contextlib
+import warnings
 
 from django.core.serializers.json import DjangoJSONEncoder
 
 from dj_encore import encoder
 
 _installed: bool = False
+# The attributes install() set, so uninstall() restores only those
+_patched: set[str] = set()
 
 
 def install():
-    """Give Django's DjangoJSONEncoder (and subclasses that don't override default, or that call
-    super().default()) the native default. Idempotent."""
+    """Give Django's DjangoJSONEncoder (and subclasses that don't override them) the native
+    encode and default. An attribute another library already replaced is left alone, with a
+    warning: its code runs, as without dj_encore. Idempotent."""
     global _installed
     if _installed:
         return
-    assert DjangoJSONEncoder.__dict__["default"] is encoder.STOCK_DEFAULT, "default already set"
-    DjangoJSONEncoder.default = encoder.default
+    # Django's class defines default and inherits encode from JSONEncoder
+    targets = {
+        "default": (encoder.STOCK_DEFAULT, encoder.default),
+        "encode": (None, encoder.encode),
+    }
+    for name, (shipped, ours) in targets.items():
+        current = DjangoJSONEncoder.__dict__.get(name)
+        if current is not shipped:
+            warnings.warn(
+                f"dj_encore: DjangoJSONEncoder.{name} was already replaced ({current!r}); "
+                "leaving it as it is",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            continue
+        setattr(DjangoJSONEncoder, name, ours)
+        _patched.add(name)
     _installed = True
 
 
@@ -25,7 +44,11 @@ def uninstall():
     global _installed
     if not _installed:
         return
-    DjangoJSONEncoder.default = encoder.STOCK_DEFAULT
+    if "default" in _patched:
+        DjangoJSONEncoder.default = encoder.STOCK_DEFAULT
+    if "encode" in _patched:
+        del DjangoJSONEncoder.encode
+    _patched.clear()
     _installed = False
 
 

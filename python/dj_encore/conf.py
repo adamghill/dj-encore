@@ -4,11 +4,13 @@
         "ENABLED": True,  # False: nothing is patched; Django is unchanged
         "PATCH": True,  # False: only dj_encore.dumps() and cls=dj_encore.DjangoJSONEncoder
         "NATIVE_TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
+        "NATIVE_ENCODE": True,  # False: only default() is native; CPython encodes the structure
     }
 
 NATIVE_TYPES are the Django types the engine formats itself; a type left out goes through
-`DjangoJSONEncoder.default()` in Python, exactly as stock. "ENABLED" and "PATCH" are read once,
-in AppConfig.ready(); "NATIVE_TYPES" then and whenever the setting changes (override_settings).
+`DjangoJSONEncoder.default()` in Python, exactly as stock. NATIVE_ENCODE is the narrow encoder
+(docs/adr/0011). "ENABLED" and "PATCH" are read once, in AppConfig.ready(); "NATIVE_TYPES" and
+"NATIVE_ENCODE" then and whenever the setting changes (override_settings).
 """
 
 from django.conf import settings
@@ -17,7 +19,7 @@ from django.core.exceptions import ImproperlyConfigured
 # Bits of the engine's mask, in src/lib.rs's order
 TYPE_BITS = {"datetime": 1, "date": 2, "time": 4, "timedelta": 8, "decimal": 16, "uuid": 32}
 ALL_NATIVE_TYPES = frozenset(TYPE_BITS)
-_KEYS = {"ENABLED", "PATCH", "NATIVE_TYPES"}
+_KEYS = {"ENABLED", "PATCH", "NATIVE_TYPES", "NATIVE_ENCODE"}
 
 
 def options() -> dict:
@@ -34,6 +36,10 @@ def enabled() -> bool:
 
 def patch() -> bool:
     return bool(options().get("PATCH", True))
+
+
+def native_encode() -> bool:
+    return bool(options().get("NATIVE_ENCODE", True))
 
 
 def native_types() -> frozenset:

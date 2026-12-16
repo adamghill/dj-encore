@@ -1,0 +1,81 @@
+--- src/lib.rs	2026-12-16 13:23:05
++++ src/lib.rs	2026-12-16 14:10:57
+@@ -14,6 +14,8 @@
+ use pyo3::ffi;
+ use pyo3::prelude::*;
+ use pyo3::sync::PyOnceLock;
++
++mod narrow;
+ 
+ // NATIVE_TYPES bits: which types this formats itself (dj_encore/conf.py keeps the same list)
+ const DATETIME: u32 = 1;
+@@ -29,7 +31,7 @@
+ static STOCK: AtomicU64 = AtomicU64::new(0);
+ 
+ /// What `init` was given: Django's `default` and the exact types checked by pointer.
+-struct State {
++pub(crate) struct State {
+     stock_default: Py<PyAny>,
+     timezone: Py<PyAny>,
+     zoneinfo: Py<PyAny>,
+@@ -283,7 +285,7 @@
+ }
+ 
+ /// The native formatting of `o`, or None when stock's `default` must run.
+-fn native<'py>(
++pub(crate) fn native<'py>(
+     py: Python<'py>,
+     state: &State,
+     o: &Bound<'py, PyAny>,
+@@ -410,13 +412,43 @@
+     }
+ }
+ 
++/// PROTOTYPE (ADR 0011): the whole `json.dumps` output, or None to run stock for the call.
++/// The caller has checked the encoder's options; `native_types`: `self.default` is ours.
++#[pyfunction]
++fn encode_narrow<'py>(
++    py: Python<'py>,
++    o: &Bound<'py, PyAny>,
++    native_types: bool,
++    item_sep: &str,
++    key_sep: &str,
++) -> PyResult<Option<Bound<'py, PyAny>>> {
++    let state = STATE
++        .get(py)
++        .ok_or_else(|| PyRuntimeError::new_err("dj_encore._encore.init() wasn't called"))?;
++    let mut enc = narrow::Enc::new(py, native_types, item_sep, key_sep);
++    if !unsafe { enc.value(state, o.as_ptr()) } {
++        STOCK.fetch_add(1, Relaxed);
++        return Ok(None);
++    }
++    NATIVE.fetch_add(1, Relaxed);
++    let out = &enc.out;
++    unsafe {
++        let s = ffi::PyUnicode_New(out.len() as ffi::Py_ssize_t, 127);
++        if s.is_null() {
++            return Err(PyErr::fetch(py));
++        }
++        std::ptr::copy_nonoverlapping(out.as_ptr(), ffi::PyUnicode_DATA(s) as *mut u8, out.len());
++        Ok(Some(Bound::from_owned_ptr(py, s)))
++    }
++}
++
+ /// Profiling aid: PyO3's own call overhead (tests/bench/micro.py).
+ #[pyfunction]
+ fn noop<'py>(_encoder: &Bound<'py, PyAny>, o: &Bound<'py, PyAny>) -> Bound<'py, PyAny> {
+     o.clone()
+ }
+ 
+-#[pymodule(gil_used = false)]
++#[pymodule]
+ fn _encore(m: &Bound<'_, PyModule>) -> PyResult<()> {
+     m.add_function(wrap_pyfunction!(default, m)?)?;
+     m.add_function(wrap_pyfunction!(init, m)?)?;
+@@ -425,5 +457,6 @@
+     m.add_function(wrap_pyfunction!(reset_stats, m)?)?;
+     m.add_function(wrap_pyfunction!(as_method, m)?)?;
+     m.add_function(wrap_pyfunction!(noop, m)?)?;
++    m.add_function(wrap_pyfunction!(encode_narrow, m)?)?;
+     Ok(())
+ }

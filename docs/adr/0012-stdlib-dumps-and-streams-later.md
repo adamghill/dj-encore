@@ -12,7 +12,8 @@ Leave both alone for now (the user's call: "later").
 
 ## Consequences
 - Plain `json.dumps` has no `default` for Django types, so phase 1 has nothing to speed up
-  there. It would only matter with a full encoder ([0010](0010-full-encoder-deferred.md)).
+  there. It would only matter with a full or narrow encoder ([0010](0010-full-encoder-deferred.md),
+  [0011](0011-narrow-encoder-restart-on-stock.md)).
 - `json.dump` with `cls=DjangoJSONEncoder` already gets the native `default`: it calls the same
   method. Only patching the stream path itself is deferred, because the number of `write()`
   calls can be observed.

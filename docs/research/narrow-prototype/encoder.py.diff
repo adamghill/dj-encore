@@ -1,0 +1,49 @@
+--- python/dj_encore/encoder.py	2026-12-16 13:19:14
++++ python/dj_encore/encoder.py	2026-12-16 14:10:57
+@@ -47,10 +47,46 @@
+         return _encore.stats()
+ 
+ 
++# PROTOTYPE (ADR 0011): the narrow encoder, on when ENCORE_NARROW=1
++import os  # noqa: E402
++
++NARROW = os.environ.get("ENCORE_NARROW") == "1"
++STOCK_ENCODE = json.JSONEncoder.encode
++_ITERENCODE = json.JSONEncoder.iterencode
++_NATIVE_DEFAULT = _encore.default
++
++
++def encode(self, o):
++    """Stock's options only (JsonResponse's); anything the narrow encoder gives up on, and
++    any other options, run stock's encode for the whole call."""
++    if (
++        self.ensure_ascii
++        and self.allow_nan
++        and self.indent is None
++        and not self.sort_keys
++        and type(self.item_separator) is str
++        and type(self.key_separator) is str
++        and self.item_separator.isascii()
++        and self.key_separator.isascii()
++        and type(self).iterencode is _ITERENCODE
++    ):
++        out = _encore.encode_narrow(
++            o,
++            getattr(self.default, "__func__", None) is _NATIVE_DEFAULT,
++            self.item_separator,
++            self.key_separator,
++        )
++        if out is not None:
++            return out
++    return STOCK_ENCODE(self, o)
++
++
+ class DjangoJSONEncoder(DjangoStockEncoder):
+     """Django's DjangoJSONEncoder with the native default, for `cls=` without the patch."""
+ 
+     default = default
++    if NARROW:
++        encode = encode
+ 
+ 
+ def dumps(obj, **kwargs) -> str:

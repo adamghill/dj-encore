@@ -3,16 +3,18 @@
 Django's `DjangoJSONEncoder`, in Rust: the same output as
 `json.dumps(obj, cls=DjangoJSONEncoder)`, character for character, in a fraction of the time.
 
-**Status: phase 1, pre-alpha.** `DjangoJSONEncoder.default` is native: exact `datetime`, `date`,
-`time`, `timedelta`, `Decimal` and `UUID` values are formatted in Rust; CPython's own C encoder
-still encodes the structure. The design and the measurements are in [docs/plan.md](docs/plan.md).
+**Status: pre-alpha.** Two native paths. A payload made of dicts, lists, strings, numbers,
+booleans, `None` and Django's `datetime`/`date`/`time`/`timedelta`/`Decimal`/`UUID` values
+is encoded entirely in Rust. Anything else (a lazy string, a dict subclass, a custom object)
+runs CPython's encoder, with Django's types still formatted in Rust. The design is in
+[docs/plan.md](docs/plan.md), the decisions in [docs/adr/](docs/adr/README.md).
 
 | Python 3.14, Django 6.1, median | stock | dj-encore |
 |---|---:|---:|
-| 10,000 rows, 2 aware datetimes + a `Decimal` each | 29.4 ms | 9.9 ms (3.0x) |
-| 10,000 rows of `UUID`/`date`/`time`/`timedelta` | 30.1 ms | 10.5 ms (2.9x) |
-| `{"id", "name", "at"}` with one datetime | 2.47 µs | 1.50 µs (1.6x) |
-| 10,000 rows of JSON types only | 4.71 ms | 4.71 ms (no `default` calls) |
+| 10,000 rows, 2 aware datetimes + a `Decimal` each | 30.2 ms | 3.9 ms (7.8x) |
+| 10,000 rows like an API export (ints, strings, 2 datetimes) | 28.4 ms | 4.3 ms (6.6x) |
+| 10,000 rows of ints, strings, floats and bools | 4.1 ms | 2.3 ms (1.7x) |
+| `{"id", "name", "at"}` with one datetime | | 2.5x |
 
 `just compare` runs the same payloads through json, simplejson, ujson, orjson and msgspec as
 well; of those, only simplejson and ujson give stock's output, and only on some payloads.
@@ -53,23 +55,32 @@ DJ_ENCORE = {
     "ENABLED": True,  # False: nothing is patched, Django is unchanged
     "PATCH": True,  # False: only dumps() and cls=dj_encore.DjangoJSONEncoder are native
     "NATIVE_TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
+    "NATIVE_ENCODE": True,  # False: CPython encodes the structure; only Django's types are native
 }
 ```
 
 A type left out of `NATIVE_TYPES` goes through Django's `DjangoJSONEncoder.default()` in
 Python, as in stock.
 
-## When Django's own `default` runs
+## When stock runs
 
-The patch replaces `DjangoJSONEncoder.default`, and the native one hands these values to
-Django's, unchanged: subclasses of the six types (freezegun's `FakeDatetime`, a `Decimal`
-subclass), datetimes whose `tzinfo` isn't `datetime.timezone` or `zoneinfo.ZoneInfo`, times
-with any `tzinfo`, lazy strings, and anything else Django's `default` would reject. At startup
-each type's output is checked against this Django's own `default`; a type that differs (Django
-6.2 changes datetime output) is left to Django, with a warning.
+The Rust encoder takes a call only when it can promise stock's output, and gives up before
+running any of your code, so stock can then encode the call exactly as it would have:
 
-A subclass overriding `default` and calling `super().default(o)` gets the native one; a
-`default=` passed to `json.dumps` replaces it, as in stock.
+- options other than `ensure_ascii=True` without `indent` or `sort_keys` (any ASCII
+  `separators` are fine), an encoder overriding `iterencode`;
+- values it doesn't handle: dict, list and tuple subclasses, lazy strings, custom objects,
+  datetimes with a `tzinfo` other than `datetime.timezone` or `zoneinfo.ZoneInfo`, keys other
+  than str/int/float/bool/None, nesting deeper than 128, cycles.
+
+When it gives up, Django's types in that call are still formatted in Rust by the native
+`DjangoJSONEncoder.default`, except subclasses of them, other tzinfos and lazy strings, which
+get Django's own `default`. At startup each type's output is checked against this Django's;
+a type that differs (Django 6.2 changes datetime output) is left to Django, with a warning.
+
+A give-up costs the time already spent. Lists of similar rows give up on the first row, so this
+is small, except for a payload without Django types whose only unsupported value is near its
+end: that can take ~1.5x stock.
 
 ## License
 

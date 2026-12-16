@@ -1,9 +1,11 @@
 # Plan: a native DjangoJSONEncoder
 
-Status: **phase 1 built** (a native `DjangoJSONEncoder.default`, December 2026; results under
-"Phase 1: measured"). The full encoder is an optional phase 2. The decisions are recorded as
-ADRs in [adr/](adr/README.md). Name: **dj-encore** (a nod to *encoder*, and to Django
-Reinhardt's music), module `dj_encore`, settings `DJ_ENCORE`.
+Status: **phase 1 built** (a native `DjangoJSONEncoder.default`; results under "Phase 1:
+measured"), **and the narrow encoder** ([ADR 0011](adr/0011-narrow-encoder-restart-on-stock.md):
+whole payloads of builtins and Django's types in Rust, giving up before any user code runs).
+The full encoder (phase 2, [ADR 0010](adr/0010-full-encoder-deferred.md)) is deferred. The
+decisions are recorded as ADRs in [adr/](adr/README.md). Name: **dj-encore** (a nod to
+*encoder*, and to Django Reinhardt's music), module `dj_encore`, settings `DJ_ENCORE`.
 
 ## Decisions (December 2026)
 
@@ -13,7 +15,7 @@ Reinhardt's music), module `dj_encore`, settings `DJ_ENCORE`.
 | Plain `json.dumps` (stdlib encoder) | Later, behind its own switch. |
 | `json.dump` to streams | Later; left alone in v1. |
 | Wheels | Per Python version (cp311-cp314), no abi3: the engine needs the string and datetime C API. |
-| Free-threaded builds | Native too since phase 1: the engine reads no dicts or lists, and its shared state is set once or atomic (`gil_used = false`). Phase 2 would revisit. |
+| Free-threaded builds | Native, both paths (`gil_used = false`): the narrow encoder holds a critical section on each list and dict it reads ([ADR 0008](adr/0008-free-threaded-runs-native.md)). |
 
 ## Phases
 
@@ -384,10 +386,12 @@ installed, and can list it as an optional extra.
 
 ## Accepted differences (proposed)
 
-- On 3.14, where `RecursionError` fires for very deep nesting (stock: ~65,000 levels with an 8 MB
-  stack) and the kB figure in its message.
-- `DjangoJSONEncoder.encode` is a different function object (`DjangoJSONEncoder.__dict__` has
-  `encode`). Same kind of difference as dj-fresco's patched widgets.
+- `DjangoJSONEncoder.default` is a builtin (an instancemethod around it), not a function, and
+  `DjangoJSONEncoder.__dict__` has `encode` (the narrow encoder's entry point).
+- Timing only: a call the narrow encoder gives up on also pays for the attempt (ADR 0011).
+- Phase 2 only (not built): on 3.14, where `RecursionError` fires for very deep nesting (stock:
+  ~65,000 levels with an 8 MB stack) and the kB figure in its message. The narrow encoder gives
+  up past 128 levels, so stock raises its own.
 
 ## Risks and open questions
 
@@ -398,5 +402,6 @@ installed, and can list it as an optional extra.
 7. **Patch-release drift in CPython** (gh-110941, gh-142831, gh-148241 on the 3.14 branch): the
    probe guards the known ones; an unknown change in a patch release is only caught by the
    matrix. Run the suite on each new CPython patch release.
-8. **Thread safety / free-threaded 3.14t:** stock holds no lock either, but the native path reads
-   dicts and lists in place. Decided: free-threaded builds run stock for now.
+8. **Thread safety / free-threaded 3.14t:** stock 3.14t holds no lock (and segfaults when another
+   thread changes a list it is encoding). Decided: the narrow encoder locks each list and dict
+   (ADR 0008).

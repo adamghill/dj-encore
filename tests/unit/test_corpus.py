@@ -136,17 +136,38 @@ KWARGS = {
 }
 
 
-# Values the engine formats itself: the native path must have run. Every other value must not
-# have reached it (Django's own default, or no default call at all)
+# Values the native default formats: when the narrow encoder doesn't serve the call, the C
+# encoder calls default for them, and it must format at least one natively
 NATIVE = {"datetimes", "zoneinfo", "offsets", "date", "times", "timedeltas", "decimals", "uuid"}
+# Values the narrow encoder gives up on: Python subclasses of containers (their items()/
+# __iter__ can be user code), unsupported keys, and anything whose default() is user code
+GIVES_UP = {
+    "dict-subclass",
+    "ordered",
+    "datetime-subclass",
+    "python-tzinfo",
+    "time-no-offset",
+    "aware-time",
+    "decimal-subclass",
+    "uuid-subclass",
+    "lazy",
+    "unknown-type",
+    "tuple-key",
+}
+# Options the narrow encoder takes (ensure_ascii, no indent, no sort_keys, any ASCII separators)
+NARROW_KWARGS = {"default", "separators", "allow_nan-off", "skipkeys", "check_circular-off"}
 
 
 @pytest.mark.parametrize("name", VALUES.keys())
-@pytest.mark.parametrize("kwargs", KWARGS.values(), ids=KWARGS.keys())
-def test_value(name, kwargs):
+@pytest.mark.parametrize("kwargs_name", KWARGS.keys())
+def test_value(name, kwargs_name):
     # Some combinations raise in stock (mixed keys with sort_keys, NaN without allow_nan):
     # the exception is compared like any other result
-    assert_same_as_stock(VALUES[name], native=name in NATIVE, **kwargs)
+    kwargs = KWARGS[kwargs_name]
+    nan_refused = name == "nan" and kwargs_name == "allow_nan-off"
+    encoded = kwargs_name in NARROW_KWARGS and name not in GIVES_UP and not nan_refused
+    native = False if encoded else name in NATIVE
+    assert_same_as_stock(VALUES[name], encoded=encoded, native=native, **kwargs)
 
 
 def test_circular_reference():

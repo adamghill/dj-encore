@@ -1,4 +1,4 @@
-"""Test matrix: py3.11-3.14 x django 5.2/6.0/6.1.
+"""Test matrix: py3.11-3.14 x django 5.2/6.0/6.1, plus free-threaded 3.14t.
 
     nox -s tests        # the whole supported matrix
     nox -s tests-3.13   # one interpreter, all django versions
@@ -16,6 +16,8 @@ _MATRIX = {
     "3.12": ["django>=5.2,<6.0", "django>=6.0,<6.1"],
     "3.13": ["django>=5.2,<6.0", "django>=6.0,<6.1", "django>=6.1,<7.0"],
     "3.14": ["django>=6.0,<6.1", "django>=6.1,<7.0"],
+    # Free-threaded: the narrow encoder's critical sections (tests/unit/test_threads.py)
+    "3.14t": ["django>=6.0,<6.1", "django>=6.1,<7.0"],
 }
 _DJANGOS = sorted({d for v in _MATRIX.values() for d in v})
 

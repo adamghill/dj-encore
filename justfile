@@ -26,6 +26,10 @@ matrix *ARGS="-s tests":
 bench *ARGS:
     env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/bench.py {{ ARGS }}
 
+# Put each known bug back and check the tests catch it (rebuilds the extension per Rust bug)
+mutation-check:
+    .venv/bin/python ci/mutation_check.py
+
 # Where the time goes: per-value costs of default, the 10,000-row payload in parts
 bench-micro:
     env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/micro.py

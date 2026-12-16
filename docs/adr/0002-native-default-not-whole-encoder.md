@@ -1,6 +1,6 @@
 # 0002. Phase 1: a native `DjangoJSONEncoder.default`, not a whole encoder
 
-Status: Accepted · 2026-12-16 · not yet committed · relates to [0010](0010-full-encoder-deferred.md)
+Status: Accepted · 2026-12-16 · not yet committed · relates to [0010](0010-full-encoder-deferred.md), [0011](0011-narrow-encoder-restart-on-stock.md)
 
 ## Context
 The plan first described a full encoder replacing `DjangoJSONEncoder.encode`. Before building it,

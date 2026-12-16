@@ -25,16 +25,21 @@ def restore_install():
 def test_installed_by_the_app():
     assert dj_encore.installed()
     assert DjangoJSONEncoder.__dict__["default"] is encoder.default
+    assert DjangoJSONEncoder.__dict__["encode"] is encoder.encode
+    assert DjangoJSONEncoder.__dict__["encode"] is encoder.encode
 
 
 def test_uninstall_leaves_django_as_it_was(restore_install):
     dj_encore.uninstall()
     assert DjangoJSONEncoder.__dict__["default"] is encoder.STOCK_DEFAULT
     assert DjangoJSONEncoder.default.__module__ == "django.core.serializers.json"
+    assert "encode" not in DjangoJSONEncoder.__dict__
+    assert DjangoJSONEncoder.encode is json.JSONEncoder.encode
     dj_encore.uninstall()  # idempotent
     dj_encore.install()
     dj_encore.install()
     assert DjangoJSONEncoder.__dict__["default"] is encoder.default
+    assert DjangoJSONEncoder.__dict__["encode"] is encoder.encode
 
 
 def test_stock_restores_the_patch():
@@ -77,8 +82,10 @@ AT = dt.datetime(2026, 1, 2, 3, 4, 5, 6000, tzinfo=dt.UTC)
 
 def test_native_types_off_goes_to_django():
     with override_settings(DJ_ENCORE={"NATIVE_TYPES": ["uuid"]}):
-        assert_same_as_stock(AT, native=False)
-    assert_same_as_stock(AT, native=True)
+        assert_same_as_stock(AT, encoded=False, native=False)
+    with override_settings(DJ_ENCORE={"NATIVE_ENCODE": False}):
+        assert_same_as_stock(AT, encoded=False, native=True)
+    assert_same_as_stock(AT, encoded=True, native=False)
 
 
 def test_bound_and_unbound_default():

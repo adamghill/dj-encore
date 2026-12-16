@@ -1,4 +1,5 @@
-"""Startup probe: the engine's output against Django's `default` on fixed inputs.
+"""Startup probes: the engine's output against Django's `default`, and the narrow encoder's
+against the json module's, on fixed inputs.
 
 Django 6.2 changes datetime/time output (#37108); a CPython or Django release could change
 others. A type whose probe differs is formatted by Django's own `default` for the rest of the
@@ -7,6 +8,8 @@ process, with a warning.
 
 import datetime as dt
 import decimal
+import inspect
+import json
 import uuid
 import warnings
 import zoneinfo
@@ -60,3 +63,64 @@ def check(types, stock_default) -> frozenset:
                 stacklevel=2,
             )
     return frozenset(ok)
+
+
+# The options JSONEncoder takes, as the narrow encoder knows them (encoder.encode checks each).
+# A Python release adding one would change output in a way the narrow encoder can't see.
+KNOWN_ENCODER_PARAMS = (
+    "self",
+    "skipkeys",
+    "ensure_ascii",
+    "check_circular",
+    "allow_nan",
+    "sort_keys",
+    "indent",
+    "separators",
+    "default",
+)
+
+
+def encoder_probe() -> dict:
+    """One value covering the narrow encoder's rules: escapes, floats, ints, keys, Django types."""
+    return {
+        "s": 'q " b \\ n \n t \t z \x00 d \x7f é ü 中 😀 \ud800 /',
+        "ints": [0, -1, 2**63, -(2**100), True, False, None],
+        "floats": [1.5, -0.0, 1e-05, 1e16, 1.2e17, 0.1 + 0.2, float("nan"), float("-inf")],
+        2: "int key",
+        1.5: "float key",
+        True: "bool key",
+        None: "none key",
+        "nested": [[], {}, ({"a": (1,)},)],
+        "at": dt.datetime(2026, 1, 2, 3, 4, 5, 6000, tzinfo=dt.UTC),
+        "price": decimal.Decimal("1.10"),
+        "id": uuid.UUID(int=255),
+    }
+
+
+def check_encoder(encoder_class, stock_encode, encoder_init=None) -> bool:
+    """Whether the narrow encoder may run: JSONEncoder takes the options it knows, and its output
+    equals stock's on the probe. Otherwise warn; the native default still runs."""
+    init = encoder_init or json.JSONEncoder.__init__
+    params = tuple(inspect.signature(init).parameters)
+    problem = None
+    if params != KNOWN_ENCODER_PARAMS:
+        problem = f"JSONEncoder takes options it doesn't know: {params}"
+    else:
+        value = encoder_probe()
+        for kwargs in ({}, {"separators": (",", ":")}):
+            enc = encoder_class(**kwargs)
+            got = _encore.encode(
+                value, enc.default, enc.allow_nan, enc.item_separator, enc.key_separator
+            )
+            if got != stock_encode(enc, value):
+                problem = f"its output differs from this Python's json module ({kwargs})"
+                break
+    if problem:
+        warnings.warn(
+            f"dj_encore: the narrow encoder is off: {problem}. Django's types are still "
+            "formatted natively.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return False
+    return True
