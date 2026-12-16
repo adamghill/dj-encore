@@ -14,3 +14,4 @@ reach `default`.
 - `test_narrow.py`: Hypothesis on the accepted set; asserts it never gave up and matched stock.
 - `bench_narrow.py`: stock vs phase 1 vs narrow vs orjson with dj-encore's `default`.
 - `bench_worst_case.py`: a give-up at the last row of a payload with no Django types.
+- `bench_errors_and_separators.py`: the give-up cost on an `ErrorDict` response; default vs compact separators (ADR 0013).
