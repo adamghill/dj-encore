@@ -16,13 +16,31 @@ runs CPython's encoder, with Django's types still formatted in Rust. The design 
 | 10,000 rows of ints, strings, floats and bools | 4.1 ms | 2.3 ms (1.7x) |
 | `{"id", "name", "at"}` with one datetime | | 2.5x |
 
+In a Django project, where the encoder is one part of a request (`just bench-django`: the
+test client, middleware, the ORM on in-memory SQLite, output checked identical to stock's):
+
+| Python 3.14, Django 6.1, median | stock | dj-encore |
+|---|---:|---:|
+| `JsonResponse` view, 25 rows of `.values()` | 0.39 ms | 0.29 ms (1.3x) |
+| `JsonResponse` view, 1,000 rows | 8.7 ms | 5.1 ms (1.7x) |
+| `JsonResponse` view, 10,000 rows (an export) | 83 ms | 51 ms (1.6x) |
+| a template with `json_script`, 100 rows | 1.09 ms | 0.72 ms (1.5x) |
+| `JSONField(encoder=DjangoJSONEncoder)`, `bulk_create` of 1,000 rows | 21.4 ms | 17.7 ms (1.2x) |
+| `serializers.serialize("json")` (`dumpdata`), 1,000 rows | 22.0 ms | 19.1 ms (1.15x) |
+| a one-row detail view, a one-row `save()` | | ~1.05x |
+
+What it saves grows with the number of Django-typed values encoded: about 3.5 µs a row here,
+so tens of microseconds on a 25-row page, milliseconds on a 1,000-row list, and nothing you'd
+notice on a one-object response.
+
 `just compare` runs the same payloads through json, simplejson, ujson, orjson and msgspec as
 well; of those, only simplejson and ujson give stock's output, and only on some payloads.
 
 ## Why
 
-Every Django JSON response, `JSONField` write and `json_script` goes through
-`DjangoJSONEncoder`. CPython's C encoder handles dicts, lists, strings and numbers, but each
+Every `JsonResponse`, `json_script` and `serializers.serialize("json")` goes through
+`DjangoJSONEncoder`, and so does every write to a `JSONField(encoder=DjangoJSONEncoder)`.
+CPython's C encoder handles dicts, lists, strings and numbers, but each
 `datetime`, `date`, `time`, `timedelta`, `Decimal`, `UUID` and lazy string is a Python call to
 `DjangoJSONEncoder.default()`. On a 10,000-row list with two datetimes per row that is 70% of
 the time (18.5 of 25.8 ms), and it can't be won back in Python. orjson and msgspec are fast but
@@ -38,8 +56,9 @@ pip install dj-encore
 INSTALLED_APPS = [..., "dj_encore"]
 ```
 
-That's all: `JsonResponse`, `JSONField`, `json_script` and anything passing
-`cls=DjangoJSONEncoder` (REST libraries included) use the native encoder. Or call it directly:
+That's all: `JsonResponse`, `json_script`, `serializers.serialize("json")`, a
+`JSONField(encoder=DjangoJSONEncoder)` and anything else passing `cls=DjangoJSONEncoder`, or a
+subclass of it, use the native encoder (not Django REST framework's renderer: see below). Or call it directly:
 
 ```python
 from dj_encore import dumps, DjangoJSONEncoder
@@ -47,6 +66,28 @@ from dj_encore import dumps, DjangoJSONEncoder
 dumps(obj)                              # json.dumps(obj, cls=DjangoJSONEncoder)
 json.dumps(obj, cls=DjangoJSONEncoder)  # the class, without the patch
 ```
+
+### Django REST framework
+
+DRF doesn't use `DjangoJSONEncoder`: its `JSONRenderer` has its own encoder, and dj-encore
+changes nothing there (1.0x). A `ModelSerializer` has already turned datetimes, `Decimal`s and
+UUIDs into strings, so there is little left for any encoder to do. A view returning
+`.values()` rows does leave them to the encoder. Give it Django's encoder and `ensure_ascii`
+(DRF's `UNICODE_JSON` default turns it off, and stock then encodes the structure):
+
+```python
+from django.core.serializers.json import DjangoJSONEncoder
+from rest_framework.renderers import JSONRenderer
+
+
+class DjangoJSONRenderer(JSONRenderer):
+    encoder_class = DjangoJSONEncoder
+    ensure_ascii = True
+```
+
+That took a 1,000-row `.values()` view from 8.2 ms to 5.0 ms (1.6x). It changes the output:
+DRF writes datetimes with microseconds and `Decimal` as a number, Django with milliseconds and
+`Decimal` as a string.
 
 ## Settings
 

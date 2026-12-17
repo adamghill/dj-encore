@@ -26,6 +26,10 @@ matrix *ARGS="-s tests":
 bench *ARGS:
     env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/bench.py {{ ARGS }}
 
+# dj-encore on its own in a Django project: views, JSONField, json_script, serializers; filter by label words
+bench-django *ARGS:
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/django_bench.py {{ ARGS }}
+
 # Put each known bug back and check the tests catch it (rebuilds the extension per Rust bug)
 mutation-check:
     .venv/bin/python ci/mutation_check.py

@@ -31,6 +31,7 @@ just test       # corpus, fuzz and patching tests, all against stock (~1s)
 just fuzz       # HYPOTHESIS_PROFILE=thorough
 just matrix     # the CI matrix (python x django, plus free-threaded 3.14t) via nox + uv
 just bench      # stock vs default-only vs dj-encore; output checked identical first; fails if slower than stock
+just bench-django  # end to end in Django: JsonResponse views (test client, SQLite), JSONField writes, json_script, serialize
 just compare    # also json, simplejson, ujson, orjson, msgspec (the `bench` group); `just compare rows`
 just bench-micro   # where the time goes: ns per default call, the 10,000-row payload in parts
 just test-django-suite [modules]   # Django's suite with dj_encore installed (ci/djencore_sqlite.py)
@@ -61,7 +62,8 @@ just check      # lint + type + rust + test: run before you commit
   encoder served the call; the native `default` formatted at least one value.
 - `tests/unit/test_narrow.py`: the accepted set (fuzzed), user-code call counts against stock,
   options and replaced `json.encoder` functions, give-ups that raise.
-- `tests/bench/`: `bench.py` (stock vs dj-encore), `compare.py` (other libraries), `micro.py`.
+- `tests/bench/`: `bench.py` (stock vs dj-encore), `compare.py` (other libraries), `micro.py`,
+  `django_bench.py` (whole requests and writes; its app is `tests/benchapp/`).
 
 ## Invariants
 
