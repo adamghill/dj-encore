@@ -1,7 +1,9 @@
 """The patch, its kill switches, and what is decided before encoding starts."""
 
 import datetime as dt
+import decimal
 import json
+import uuid
 
 import pytest
 from django.apps import apps
@@ -78,6 +80,24 @@ def test_native_types_default_and_override():
 
 
 AT = dt.datetime(2026, 1, 2, 3, 4, 5, 6000, tzinfo=dt.UTC)
+
+
+ONE_OF_EACH = {
+    "datetime": AT,
+    "date": AT.date(),
+    "time": AT.time(),
+    "timedelta": dt.timedelta(days=1, microseconds=5),
+    "decimal": decimal.Decimal("1.50"),
+    "uuid": uuid.UUID(int=5),
+}
+
+
+@pytest.mark.parametrize("off", ONE_OF_EACH)
+def test_each_native_type_can_be_turned_off(off):
+    others = [name for name in ONE_OF_EACH if name != off]
+    with override_settings(DJ_ENCORE={"NATIVE_TYPES": others}):
+        assert_same_as_stock(ONE_OF_EACH[off], encoded=False, native=False)
+        assert_same_as_stock([ONE_OF_EACH[name] for name in others], encoded=True)
 
 
 def test_native_types_off_goes_to_django():

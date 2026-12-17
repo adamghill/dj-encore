@@ -253,7 +253,9 @@ fn timedelta<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Bou
     let abs = total.unsigned_abs();
     let days = abs / 86_400_000_000;
     if days > 999_999_999 {
-        return Ok(None); // `duration *= -1` overflows in stock: let it raise there
+        // Unreachable: |timedelta.min| is exactly 999,999,999 days. A guard in case a CPython
+        // ever widens the range: Django's own `default` then decides
+        return Ok(None);
     }
     let mut buf = Buf::new();
     if total < 0 {
