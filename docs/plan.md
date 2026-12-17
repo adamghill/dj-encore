@@ -93,8 +93,9 @@ whole "Output rules" and "Risks" list.
 
 ## The problem
 
-`json.dumps(obj, cls=DjangoJSONEncoder)` is what every Django JSON response, `JSONField` write,
-`json_script` and serializer runs. CPython's C encoder (`_json.c`) handles dicts, lists, strings
+`json.dumps(obj, cls=DjangoJSONEncoder)` is what every Django JSON response, `json_script` and
+serializer runs, and every write to a `JSONField` given `encoder=DjangoJSONEncoder` (its
+default encoder is plain `json`'s). CPython's C encoder (`_json.c`) handles dicts, lists, strings
 and numbers, but every `datetime`, `date`, `time`, `timedelta`, `Decimal`, `UUID` and lazy string
 goes through a Python call to `DjangoJSONEncoder.default()`.
 
@@ -311,9 +312,9 @@ DjangoJSONEncoder      # subclass of Django's, with the native default(); usable
 **Patching (phase 1: `default`; the rest of this paragraph describes phase 2).**
 `AppConfig.ready()` replaces `DjangoJSONEncoder.encode` in
 `django.core.serializers.json` with the native one (restored when `DJ_ENCORE["ENABLED"]` is
-`False`). This one patch covers `JsonResponse`, `JSONField` (model and form), `json_script`,
-`admin.utils.display_for_field` and any user code or REST library passing
-`cls=DjangoJSONEncoder`, including subclasses that don't override `encode`/`iterencode`. It
+`False`). This one patch covers `JsonResponse`, `json_script`, the json serializers, a `JSONField`
+(model or form) given `encoder=DjangoJSONEncoder`, and any user code or REST library passing
+`cls=DjangoJSONEncoder` (Django REST framework's renderer doesn't: README), including subclasses that don't override `encode`/`iterencode`. It
 doesn't swap `JsonResponse`'s default `encoder` argument: that would only cover one caller and
 change `JsonResponse.__init__.__defaults__`. With the kill switch off, Django is unchanged; the
 explicit `dumps()` and class stay available (an explicit opt-in).
