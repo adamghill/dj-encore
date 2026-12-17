@@ -109,8 +109,10 @@ running any of your code, so stock can then encode the call exactly as it would 
 
 When it gives up, Django's types in that call are still formatted in Rust by the native
 `DjangoJSONEncoder.default`, except subclasses of them, other tzinfos and lazy strings, which
-get Django's own `default`. At startup each type's output is checked against this Django's;
-a type that differs (Django 6.2 changes datetime output) is left to Django, with a warning.
+get Django's own `default`. At startup each type's output is checked against this Django's.
+Django 6.2 writes datetimes and times with 1-999 µs differently (no `.000`); dj-encore knows
+both and follows the installed Django. A type whose output still differs is left to Django,
+with a warning.
 
 A give-up costs the time already spent. Lists of similar rows give up on the first row, so this
 is small, except for a payload without Django types whose only unsupported value is near its

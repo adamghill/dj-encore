@@ -2,6 +2,7 @@
 
     nox -s tests        # the whole supported matrix
     nox -s tests-3.13   # one interpreter, all django versions
+    nox -s django_main  # Django's main branch: the next release's output (6.2: #37108)
 
 Building the extension needs a Rust toolchain (cargo) on PATH.
 """
@@ -29,4 +30,16 @@ def tests(session, django):
         session.skip(f"django {django} doesn't support python {session.python}")
     session.install("maturin", django, "pytest", "hypothesis", "tzdata")
     session.install("-e", ".")
+    session.run("pytest", "tests/unit", *session.posargs)
+
+
+@nox.session(python="3.14")
+def django_main(session):
+    """The suite on Django's main branch, so a change to DjangoJSONEncoder's output is seen
+    before the release that carries it."""
+    session.install(
+        "maturin", "django @ git+https://github.com/django/django@main", "pytest", "hypothesis"
+    )
+    session.install("-e", ".")
+    session.run("python", "-c", "import django; print('django', django.__version__)")
     session.run("pytest", "tests/unit", *session.posargs)

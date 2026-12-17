@@ -1,9 +1,10 @@
 """Startup probes: the engine's output against Django's `default`, and the narrow encoder's
 against the json module's, on fixed inputs.
 
-Django 6.2 changes datetime/time output (#37108); a CPython or Django release could change
-others. A type whose probe differs is formatted by Django's own `default` for the rest of the
-process, with a warning.
+Where Django's output has changed between releases, the engine knows both rules and `rules()`
+reads which one this Django's `default` follows: Django 6.2 writes 1-999 µs with no fraction
+(#37108). A CPython or Django release could change something else; a type whose probe still
+differs is formatted by Django's own `default` for the rest of the process, with a warning.
 """
 
 import datetime as dt
@@ -17,7 +18,7 @@ import zoneinfo
 from django.core.serializers.json import DjangoJSONEncoder
 
 from dj_encore import _encore
-from dj_encore.conf import TYPE_BITS
+from dj_encore.conf import SUB_MS_NO_FRACTION, TYPE_BITS
 
 
 def probes() -> dict[str, list]:
@@ -42,15 +43,25 @@ def probes() -> dict[str, list]:
     }
 
 
+def rules(stock_default) -> int:
+    """The engine's rule bits for this Django's `default` (`stock_default`): which of the
+    formats that changed between Django releases it writes."""
+    value = stock_default(DjangoJSONEncoder(), dt.datetime(2026, 1, 2, 3, 4, 5, 500))
+    # Anything but the two known outputs keeps 5.2-6.1's rule; check() then finds what differs
+    return SUB_MS_NO_FRACTION if value == "2026-01-02T03:04:05" else 0
+
+
 def check(types, stock_default) -> frozenset:
-    """The subset of `types` whose probes match Django's `default` (`stock_default`) exactly.
-    Leaves the engine's mask set to the last type probed: the caller sets it."""
+    """The subset of `types` whose probes match Django's `default` (`stock_default`) exactly,
+    with the engine following `rules(stock_default)`. Leaves the engine's mask set to the last
+    type probed: the caller sets it."""
     encoder = DjangoJSONEncoder()
+    rule_bits = rules(stock_default)
     ok = set()
     for name, values in probes().items():
         if name not in types:
             continue
-        _encore.set_native_types(TYPE_BITS[name])
+        _encore.set_native_types(TYPE_BITS[name] | rule_bits)
         got = [_encore.default(encoder, v) for v in values]
         want = [stock_default(encoder, v) for v in values]
         if got == want:

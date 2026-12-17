@@ -22,6 +22,10 @@ fuzz *ARGS:
 matrix *ARGS="-s tests":
     uvx nox {{ ARGS }}
 
+# The suite on Django's main branch (nox + uv): the next release's output
+test-django-main *ARGS:
+    uvx nox -s django_main {{ ARGS }}
+
 # Stock vs dj-encore on the plan's payloads; output checked identical first
 bench *ARGS:
     env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/bench.py {{ ARGS }}

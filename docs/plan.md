@@ -398,8 +398,9 @@ installed, and can list it as an optional extra.
 
 (Name, patch scope, stdlib `json.dumps`, streams and wheels are decided: see "Decisions".)
 
-6. **Django 6.2** changes datetime/time output (#37108); the probe handles it, but it must be
-   tested on main before 6.2 ships.
+6. **Django 6.2** changes datetime/time output (#37108). Done: the engine has both rules and
+   the probe picks the one this Django writes ([ADR 0005](adr/0005-startup-probe-per-type.md));
+   the suite runs on Django's main branch in CI, weekly too, until 6.2 ships.
 7. **Patch-release drift in CPython** (gh-110941, gh-142831, gh-148241 on the 3.14 branch): the
    probe guards the known ones; an unknown change in a patch release is only caught by the
    matrix. Run the suite on each new CPython patch release.

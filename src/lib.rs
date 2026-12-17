@@ -26,6 +26,9 @@ const TIME: u32 = 4;
 const TIMEDELTA: u32 = 8;
 const DECIMAL: u32 = 16;
 const UUID: u32 = 32;
+// Not a type: Django 6.2's rule for datetimes and times (#37108), 1-999 µs written with no
+// fraction instead of `.000`. Set when the startup probe finds this Django's default follows it.
+const SUB_MS_NO_FRACTION: u32 = 64;
 
 static MASK: AtomicU32 = AtomicU32::new(0);
 // Counters for tests (docs/conventions.md, "Check that the fast path ran")
@@ -145,15 +148,24 @@ fn write_date(buf: &mut Buf, year: c_int, month: c_int, day: c_int) {
     buf.padded(day as u64, 2);
 }
 
-/// `HH:MM:SS`, then `.mmm` when there are microseconds: `isoformat()` cut to milliseconds as
-/// Django does (`r[:23] + r[26:]` for datetimes, `r[:12]` for times).
-fn write_time(buf: &mut Buf, hour: c_int, minute: c_int, second: c_int, micro: c_int) {
+/// `HH:MM:SS`, then `.mmm`. Django 5.2-6.1 cut `isoformat()` to milliseconds (`r[:23] + r[26:]`
+/// for datetimes, `r[:12]` for times), so any microseconds give `.mmm`, `.000` included; 6.2
+/// asks for `timespec="milliseconds"` only when there is a whole millisecond
+/// (`sub_ms_no_fraction`).
+fn write_time(
+    buf: &mut Buf,
+    hour: c_int,
+    minute: c_int,
+    second: c_int,
+    micro: c_int,
+    sub_ms_no_fraction: bool,
+) {
     buf.padded(hour as u64, 2);
     buf.byte(b':');
     buf.padded(minute as u64, 2);
     buf.byte(b':');
     buf.padded(second as u64, 2);
-    if micro != 0 {
+    if micro >= 1000 || (micro != 0 && !sub_ms_no_fraction) {
         buf.byte(b'.');
         buf.padded((micro / 1000) as u64, 3);
     }
@@ -202,6 +214,7 @@ fn datetime<'py>(
     py: Python<'py>,
     state: &State,
     o: &Bound<'py, PyAny>,
+    sub_ms_no_fraction: bool,
 ) -> PyResult<Option<Bound<'py, PyAny>>> {
     let p = o.as_ptr();
     let mut buf = Buf::new();
@@ -219,6 +232,7 @@ fn datetime<'py>(
             ffi::PyDateTime_DATE_GET_MINUTE(p),
             ffi::PyDateTime_DATE_GET_SECOND(p),
             ffi::PyDateTime_DATE_GET_MICROSECOND(p),
+            sub_ms_no_fraction,
         );
         let tz = ffi::PyDateTime_DATE_GET_TZINFO(p);
         if tz == ffi::PyDateTime_TimeZone_UTC() {
@@ -307,7 +321,7 @@ pub(crate) fn native<'py>(
     unsafe {
         if ffi::PyDateTime_CheckExact(p) != 0 {
             if mask & DATETIME != 0 {
-                return datetime(py, state, o);
+                return datetime(py, state, o, mask & SUB_MS_NO_FRACTION != 0);
             }
         } else if ffi::PyDate_CheckExact(p) != 0 {
             if mask & DATE != 0 {
@@ -330,6 +344,7 @@ pub(crate) fn native<'py>(
                     ffi::PyDateTime_TIME_GET_MINUTE(p),
                     ffi::PyDateTime_TIME_GET_SECOND(p),
                     ffi::PyDateTime_TIME_GET_MICROSECOND(p),
+                    mask & SUB_MS_NO_FRACTION != 0,
                 );
                 return buf.to_str(py).map(Some);
             }
@@ -442,7 +457,8 @@ fn init(
         .map_err(|_| PyRuntimeError::new_err("dj_encore._encore.init() was already called"))
 }
 
-/// Which types are formatted natively: a bitmask (DATETIME = 1 ... UUID = 32).
+/// Which types are formatted natively, a bitmask (DATETIME = 1 ... UUID = 32), plus the rules
+/// this Django's output follows (SUB_MS_NO_FRACTION = 64).
 #[pyfunction]
 fn set_native_types(mask: u32) {
     MASK.store(mask, Relaxed);

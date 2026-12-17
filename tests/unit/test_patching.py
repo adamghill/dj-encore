@@ -137,10 +137,12 @@ def test_subclasses_and_default_kwarg(value, kwargs):
 
 
 def test_selfcheck_turns_off_a_type_that_differs(monkeypatch):
-    def django_62_like(self, o):  # a different datetime rule, as Django 6.2's
-        return "different" if isinstance(o, dt.datetime) else STOCK_DEFAULT(self, o)
+    def differs(self, o):  # a datetime rule the engine doesn't know, from year 1 to 9
+        if isinstance(o, dt.datetime) and o.year < 10:  # not the one selfcheck.rules() reads
+            return "different"
+        return STOCK_DEFAULT(self, o)
 
     with pytest.warns(RuntimeWarning, match="native datetime output differs"):
-        ok = selfcheck.check(conf.ALL_NATIVE_TYPES, django_62_like)
+        ok = selfcheck.check(conf.ALL_NATIVE_TYPES, differs)
     assert ok == conf.ALL_NATIVE_TYPES - {"datetime"}
     encoder.set_native_types(conf.ALL_NATIVE_TYPES)

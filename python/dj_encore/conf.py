@@ -19,6 +19,9 @@ from django.core.exceptions import ImproperlyConfigured
 # Bits of the engine's mask, in src/lib.rs's order
 TYPE_BITS = {"datetime": 1, "date": 2, "time": 4, "timedelta": 8, "decimal": 16, "uuid": 32}
 ALL_NATIVE_TYPES = frozenset(TYPE_BITS)
+# Not a type: the engine writes 1-999 µs with no fraction, as Django 6.2 does (#37108), instead
+# of `.000`. selfcheck.rules() sets it from this Django's own output.
+SUB_MS_NO_FRACTION = 64
 _KEYS = {"ENABLED", "PATCH", "NATIVE_TYPES", "NATIVE_ENCODE"}
 
 

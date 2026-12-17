@@ -34,6 +34,7 @@ just bench      # stock vs default-only vs dj-encore; output checked identical f
 just bench-django  # end to end in Django: JsonResponse views (test client, SQLite), JSONField writes, json_script, serialize
 just compare    # also json, simplejson, ujson, orjson, msgspec (the `bench` group); `just compare rows`
 just bench-micro   # where the time goes: ns per default call, the 10,000-row payload in parts
+just test-django-main   # the unit tests on Django's main branch (nox; CI runs it weekly)
 just test-django-suite [modules]   # Django's suite with dj_encore installed (ci/djencore_sqlite.py)
 just lint       # ruff check + format --check; `just fmt` fixes
 just type       # ty on python/
@@ -51,8 +52,9 @@ just check      # lint + type + rust + test: run before you commit
 - `python/dj_encore/encoder.py`: `encode` (the option checks, then `_encore.encode`, else
   `STOCK_ENCODE`), `STOCK_DEFAULT`, the native `default` method, `set_native_types`,
   `set_native_encode`, `Stats` (four counters), the explicit `DjangoJSONEncoder` and `dumps`.
-- `python/dj_encore/selfcheck.py`: the startup probe. A type whose native output differs from
-  this Django's `default` stays with Django's, with a `RuntimeWarning`.
+- `python/dj_encore/selfcheck.py`: the startup probe. `rules()` reads which of Django's
+  changed formats this Django writes (6.2's sub-millisecond rule); a type whose native output
+  still differs from this Django's `default` stays with Django's, with a `RuntimeWarning`.
 - `python/dj_encore/patching.py`: `install`/`uninstall`/`stock()`. Uninstalled, Django's class
   has its own `default` back and no `encode` of its own.
 - `python/dj_encore/conf.py`: `DJ_ENCORE` (`ENABLED`, `PATCH`, `NATIVE_TYPES`,
@@ -60,6 +62,8 @@ just check      # lint + type + rust + test: run before you commit
   `setting_changed`.
 - `tests/unit/helpers.py`: `assert_same_as_stock(obj, encoded=, native=, **kwargs)`: the narrow
   encoder served the call; the native `default` formatted at least one value.
+- `tests/unit/test_django_62.py`: both Djangos' datetime/time rules, against copies of both
+  `default`s, on any Django.
 - `tests/unit/test_narrow.py`: the accepted set (fuzzed), user-code call counts against stock,
   options and replaced `json.encoder` functions, give-ups that raise.
 - `tests/bench/`: `bench.py` (stock vs dj-encore), `compare.py` (other libraries), `micro.py`,
@@ -95,8 +99,8 @@ just check      # lint + type + rust + test: run before you commit
 
 Re-audit for each Django release and each CPython minor (and patch: see docs/plan.md, "Risks"):
 
-- Django: `DjangoJSONEncoder.default` (its type order and formats; 6.2 changes datetime/time
-  output, #37108, which `selfcheck.py` catches), `duration_iso_string`, `JsonResponse`/
+- Django: `DjangoJSONEncoder.default` (its type order and formats; 6.2 writes 1-999 µs with
+  no fraction, #37108: the engine's `SUB_MS_NO_FRACTION` rule, picked by `selfcheck.rules()`), `duration_iso_string`, `JsonResponse`/
   `JSONField`/`json_script` encoding through `cls=DjangoJSONEncoder`.
 - CPython, for the narrow encoder: `_json.c`'s `ascii_escape_unicode`, `encoder_encode_float`,
   `encoder_encode_key_value` (key coercion order), `encoder_listencode_obj`'s type order, exact

@@ -49,9 +49,10 @@ _encoder_ok: bool | None = None
 
 
 def set_native_types(types) -> None:
-    """Format `types` natively, less any whose startup probe differs from Django's output."""
+    """Format `types` natively, following this Django's rules, less any whose startup probe
+    differs from Django's output."""
     ok = selfcheck.check(types, STOCK_DEFAULT)
-    _encore.set_native_types(sum(conf.TYPE_BITS[t] for t in ok))
+    _encore.set_native_types(sum(conf.TYPE_BITS[t] for t in ok) | selfcheck.rules(STOCK_DEFAULT))
 
 
 def set_native_encode(on: bool) -> None:
