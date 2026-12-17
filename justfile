@@ -1,4 +1,4 @@
-import? '../dj-presto/just/dj-presto-shared.justfile'
+import? '../django-lib-conventions/django-suite.justfile'
 
 # List commands
 _default:
@@ -38,8 +38,8 @@ bench-micro:
 compare *ARGS:
     env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/compare.py {{ ARGS }}
 
-# Django's own test suite: test-django-suite, test-django-suite-all (dj-presto's
-# just/dj-presto-shared.justfile)
+# Django's own test suite: test-django-suite, test-django-suite-all (django-lib-conventions'
+# django-suite.justfile)
 suite_settings := "djencore_sqlite"
 suite_runtests_args := "--parallel=auto"
 suite_packages := ""

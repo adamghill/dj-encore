@@ -7,8 +7,7 @@ dj-encore is Django's `DjangoJSONEncoder` in Rust (PyO3, maturin), patched into
 measurements are in `docs/plan.md`, and the decisions in `docs/adr/` (index: `docs/adr/README.md`);
 read both before changing the engine. A new decision, or a rejected or deferred idea, gets an ADR.
 
-The shared dj-presto rules (`../dj-presto/docs/conventions.md`) apply. dj-presto doesn't install
-dj-encore yet.
+Conventions: `../django-lib-conventions/docs/conventions.md`, plus dj-presto's layer (`../dj-presto/docs/conventions.md`), which is stricter. dj-presto doesn't install dj-encore yet.
 
 ## Status
 
