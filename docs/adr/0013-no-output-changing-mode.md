@@ -35,7 +35,7 @@ A global mode changes every `DjangoJSONEncoder` caller, not only API responses:
 - cache keys and ETags computed from response bodies;
 - tests that compare JSON strings.
 
-That breaks the identity rule (`../dj-presto/docs/conventions.md`) for a saving gzip mostly
+That breaks the identity rule (`../dj-overdrive/docs/conventions.md`) for a saving gzip mostly
 removes.
 
 ## Revisit if

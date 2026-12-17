@@ -21,4 +21,4 @@ only the callers that change their code.
 ## Consequences
 - `DjangoJSONEncoder.default` is a different object (a builtin, not a function), and
   `DjangoJSONEncoder.__dict__` has an `encode`: accepted differences (`docs/plan.md`).
-- Adding the app is the only setup, as for every dj-presto library.
+- Adding the app is the only setup, as for every dj-overdrive library.
