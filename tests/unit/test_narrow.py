@@ -8,6 +8,7 @@ import datetime as dt
 import enum
 import json
 import json.encoder
+import uuid
 
 import pytest
 from django.core.serializers.json import DjangoJSONEncoder
@@ -256,6 +257,7 @@ class NoInit(DjangoJSONEncoder):
         ({"indent": 2}, False),
         ({"sort_keys": True}, False),
         ({"separators": ("，", "：")}, False),  # non-ASCII
+        ({"separators": (Shout(","), Shout(":"))}, False),  # str subclasses: stock decides
         ({"cls": OwnIterencode}, False),
         ({"cls": NoInit}, False),
     ],
@@ -266,6 +268,7 @@ class NoInit(DjangoJSONEncoder):
         "indent",
         "sort_keys",
         "sep",
+        "sep-subclass",
         "iterencode",
         "no-init",
     ],
@@ -303,6 +306,15 @@ def test_setting_turns_it_off():
 )
 def test_give_ups_raise_as_stock(make):
     assert_same_as_stock(make(), encoded=False)
+
+
+@pytest.mark.parametrize("value", [-1, 2**128], ids=["negative", "past-128-bits"])
+def test_uuid_int_outside_128_bits_goes_to_django(value):
+    """UUID() never makes one, but its `int` is a plain attribute: stock's '%032x' decides."""
+    odd = uuid.UUID(int=0)
+    object.__setattr__(odd, "int", value)
+    assert_same_as_stock(odd, encoded=False, native=False)
+    assert_same_as_stock({"id": odd}, encoded=False, native=False, separators=(",", ":"))
 
 
 def test_deep_nesting_gives_up():
