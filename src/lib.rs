@@ -43,6 +43,7 @@ pub(crate) struct State {
     zoneinfo: Py<PyAny>,
     decimal: Py<PyAny>,
     uuid: Py<PyAny>,
+    method: Py<PyAny>,
 }
 
 static STATE: PyOnceLock<State> = PyOnceLock::new();
@@ -51,8 +52,8 @@ extern "C" {
     // CPython's instancemethod (Include/cpython/classobject.h): binds a builtin to the instance
     // like a Python function does, so `self.default` is a bound method with no Python frame.
     fn PyInstanceMethod_New(func: *mut ffi::PyObject) -> *mut ffi::PyObject;
-    // Bound methods (Include/cpython/classobject.h), not wrapped by pyo3-ffi
-    static mut PyMethod_Type: ffi::PyTypeObject;
+    // Bound methods (Include/cpython/classobject.h), not wrapped by pyo3-ffi. Their type is in
+    // `State`: Windows can't link the `PyMethod_Type` static from outside pyo3-ffi.
     fn PyMethod_Function(method: *mut ffi::PyObject) -> *mut ffi::PyObject;
 }
 
@@ -186,9 +187,10 @@ fn write_offset(buf: &mut Buf, total: i128) -> bool {
     buf.padded(seconds / 3600, 2);
     buf.byte(b':');
     buf.padded(seconds / 60 % 60, 2);
-    if seconds % 60 != 0 || micros != 0 {
+    let rest = seconds % 60;
+    if rest != 0 || micros != 0 {
         buf.byte(b':');
-        buf.padded(seconds % 60, 2);
+        buf.padded(rest, 2);
         if micros != 0 {
             buf.byte(b'.');
             buf.padded(micros, 6);
@@ -392,7 +394,7 @@ fn encode<'py>(
     };
     let native_types = unsafe {
         let d = default.as_ptr();
-        ffi::Py_TYPE(d) == std::ptr::addr_of_mut!(PyMethod_Type)
+        ffi::Py_TYPE(d) as *mut ffi::PyObject == state.method.as_ptr()
             && PyMethod_Function(d) == state.default.as_ptr()
     };
     let mut enc = narrow::Encoder::new(py, state, native_types, allow_nan, item_sep, key_sep);
@@ -436,6 +438,7 @@ fn init(
         zoneinfo,
         decimal,
         uuid,
+        method: py.import("types")?.getattr("MethodType")?.unbind(),
     };
     STATE
         .set(py, state)
