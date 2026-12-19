@@ -382,8 +382,8 @@ As in `docs/conventions.md`, comparing with stock, never with hand-written strin
 
 Decided: the repo `../dj-encore`, built like dj-mint. Later, dj-overdrive installs it as a runtime
 dependency (one more `ready()` in `dj_overdrive.apps`), once the engine passes Django's suite.
-A REST framework built on Django's encoder gets it for free through the patch when it is
-installed, and can list it as an optional extra.
+A REST framework built on Django's encoder can depend on it and pass
+`cls=dj_encore.DjangoJSONEncoder`, without the patch.
 
 ## Accepted differences (proposed)
 
