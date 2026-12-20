@@ -1,6 +1,6 @@
 # 0014. No `dumps_rows`: encoding row tuples without building dicts
 
-Status: Rejected · 2026-12-20 · relates to [0011](0011-narrow-encoder-restart-on-stock.md)
+Status: Rejected · 2026-12-20 · [#3](https://github.com/adamghill/dj-encore/pull/3) · relates to [0011](0011-narrow-encoder-restart-on-stock.md)
 
 ## Context
 `dumps(list(qs.values()))` builds a dict per row only to encode it. A `dumps_rows(keys, rows)`
