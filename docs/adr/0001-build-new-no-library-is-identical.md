@@ -6,8 +6,8 @@ Status: Accepted · 2026-12-16 · not yet committed
 Every `JsonResponse`, `JSONField` write and `json_script` runs
 `json.dumps(obj, cls=DjangoJSONEncoder)`. On a 10,000-row list with two datetimes and a
 `Decimal` per row, that takes ~29 ms, and ~70% of it is `DjangoJSONEncoder.default()` formatting
-values in Python. The dj-overdrive rule is that code mustn't be able to tell the library is
-installed (`../dj-overdrive/docs/conventions.md`), so a faster encoder has to return the same `str`
+values in Python. The dj-bebop rule is that code mustn't be able to tell the library is
+installed (`../dj-bebop/docs/conventions.md`), so a faster encoder has to return the same `str`
 and raise the same exceptions.
 
 ## What we measured
@@ -30,5 +30,5 @@ another library and rewrite its output: re-parsing every float, string and separ
 work than encoding.
 
 ## Consequences
-- A second Rust build and release pipeline in the dj-overdrive family (dj-mint's is the template).
+- A second Rust build and release pipeline in the dj-bebop family (dj-mint's is the template).
 - The speed ceiling is lower than orjson's or msgspec's: they're free to choose their output.

@@ -380,8 +380,8 @@ As in `docs/conventions.md`, comparing with stock, never with hand-written strin
 | dj-mint | Rust build, wheels and CI already there | dj-mint is the ORM fast path; JSON users would install an ORM patch to get it; abi3 vs per-version wheels conflict |
 | dj-fresco | also "format values like Django does" | pure Python today; adding Rust changes its build for everyone |
 
-Decided: the repo `../dj-encore`, built like dj-mint. Later, dj-overdrive installs it as a runtime
-dependency (one more `ready()` in `dj_overdrive.apps`), once the engine passes Django's suite.
+Decided: the repo `../dj-encore`, built like dj-mint. Later, dj-bebop installs it as a runtime
+dependency (one more `ready()` in `dj_bebop.apps`), once the engine passes Django's suite.
 A REST framework built on Django's encoder can depend on it and pass
 `cls=dj_encore.DjangoJSONEncoder`, without the patch.
 
