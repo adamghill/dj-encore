@@ -2,13 +2,13 @@
 //! for the values Django payloads are made of, or nothing.
 //!
 //! It accepts exact `dict`, `list`, `tuple`, `None`, `bool`, `str`/`int`/`float` and their
-//! subclasses, dict keys of those types, and the six types phase 1 formats (`crate::native`).
+//! subclasses, dict keys of those types, and the six types phase 1 formats (`crate::format_type`).
 //! On anything else it gives up and Python runs stock's `encode` for the whole call.
 //!
 //! The rule that makes giving up safe: **nothing read or called here runs Python code.** Exact
 //! containers are read in place; str/int/float subclasses are read the way `_json.c` reads them
 //! (their data, `PyLong_Type.tp_repr`, `PyFloat_Type.tp_repr`), never through overridable
-//! methods; Django's types are formatted only when `crate::native` can do it without user code.
+//! methods; Django's types are formatted only when `crate::format_type` can do it without user code.
 //! So a discarded attempt is unobservable, and stock then makes every call it would have made.
 //! It never raises either: every error case (cycles, depth, digit limits) is a give-up, so error
 //! messages and `__notes__` stay stock's.
@@ -90,7 +90,7 @@ pub struct Encoder<'a, 'py> {
     state: &'a crate::State,
     pub out: Vec<u8>,
     /// `self.default` is dj-encore's: Django's types may be formatted here
-    native_types: bool,
+    format_types: bool,
     allow_nan: bool,
     item_sep: &'a [u8],
     key_sep: &'a [u8],
@@ -101,7 +101,7 @@ impl<'a, 'py> Encoder<'a, 'py> {
     pub fn new(
         py: Python<'py>,
         state: &'a crate::State,
-        native_types: bool,
+        format_types: bool,
         allow_nan: bool,
         item_sep: &'a [u8],
         key_sep: &'a [u8],
@@ -110,7 +110,7 @@ impl<'a, 'py> Encoder<'a, 'py> {
             py,
             state,
             out: Vec::with_capacity(1024),
-            native_types,
+            format_types,
             allow_nan,
             item_sep,
             key_sep,
@@ -279,13 +279,13 @@ impl<'a, 'py> Encoder<'a, 'py> {
         }
         // Everything else is a `default()` call in stock: only Django's types, formatted
         // without user code, and only when `self.default` is dj-encore's
-        if !self.native_types {
+        if !self.format_types {
             return false;
         }
         let bound = Bound::from_borrowed_ptr(self.py, o);
-        match crate::native(self.py, self.state, &bound) {
+        match crate::format_type(self.py, self.state, &bound) {
             Ok(Some(s)) => {
-                // Native output is ASCII without characters to escape
+                // Formatted output is ASCII without characters to escape
                 self.out.push(b'"');
                 let p = s.as_ptr();
                 let len = ffi::PyUnicode_GET_LENGTH(p) as usize;

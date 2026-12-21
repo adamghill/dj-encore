@@ -52,15 +52,15 @@ kwargs = st.fixed_dictionaries(
 )
 
 
-# Every fuzz test runs twice: with the narrow encoder, and with only the native default
-# (NATIVE_ENCODE off), so both paths are fuzzed
+# Every fuzz test runs twice: with the narrow encoder, and with only the Rust default
+# (ENCODE_PAYLOAD off), so both paths are fuzzed
 both_paths = pytest.mark.parametrize(
     "narrow", [True, False], ids=["narrow-encoder", "default-only"]
 )
 
 
 def mode(narrow):
-    return override_settings(DJ_ENCORE={"NATIVE_ENCODE": narrow})
+    return override_settings(DJ_ENCORE={"ENCODE_PAYLOAD": narrow})
 
 
 @both_paths
@@ -74,14 +74,14 @@ def test_fuzz_same_as_stock(narrow, value, options):
 @given(value=st.datetimes(timezones=st.timezones()), fold=st.booleans())
 def test_fuzz_zoneinfo_datetimes(narrow, value, fold):
     with mode(narrow):
-        assert_same_as_stock(value.replace(fold=int(fold)), encoded=narrow, native=not narrow)
+        assert_same_as_stock(value.replace(fold=int(fold)), encoded=narrow, rust_default=not narrow)
 
 
 @both_paths
 @given(value=st.timedeltas() | st.times() | st.dates() | st.uuids())
-def test_fuzz_native_leaves(narrow, value):
+def test_fuzz_leaves(narrow, value):
     with mode(narrow):
-        assert_same_as_stock(value, encoded=narrow, native=not narrow)
+        assert_same_as_stock(value, encoded=narrow, rust_default=not narrow)
 
 
 @both_paths

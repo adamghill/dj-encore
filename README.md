@@ -1,13 +1,11 @@
-# dj-encore
+<h1 align="center">dj-encore</h1>
+<p align="center"><em>A Rusty `DjangoJSONEncoder`.</em></p>
+<p align="center"><a href="https://pypi.org/project/dj-encore/"><img alt="PyPI" src="https://img.shields.io/pypi/v/dj-encore"></a></p>
 
-Django's `DjangoJSONEncoder`, in Rust: the same output as
-`json.dumps(obj, cls=DjangoJSONEncoder)`, character for character, in a fraction of the time.
-
-**Status: pre-alpha.** Two native paths. A payload made of dicts, lists, strings, numbers,
+**Status: pre-alpha.** Payloads with dicts, lists, strings, numbers,
 booleans, `None` and Django's `datetime`/`date`/`time`/`timedelta`/`Decimal`/`UUID` values
-is encoded entirely in Rust. Anything else (a lazy string, a dict subclass, a custom object)
-runs CPython's encoder, with Django's types still formatted in Rust. The design is in
-[docs/plan.md](docs/plan.md), the decisions in [docs/adr/](docs/adr/README.md).
+are encoded entirely in Rust. Anything else (a lazy string, a dict subclass, a custom object)
+runs CPython's encoder, with Django's types formatted in Rust.
 
 | Python 3.14, Django 6.1, median | stock | dj-encore |
 |---|---:|---:|
@@ -27,38 +25,37 @@ test client, middleware, the ORM on in-memory SQLite, output checked identical t
 | a template with `json_script`, 100 rows | 1.09 ms | 0.72 ms (1.5x) |
 | `JSONField(encoder=DjangoJSONEncoder)`, `bulk_create` of 1,000 rows | 21.4 ms | 17.7 ms (1.2x) |
 | `serializers.serialize("json")` (`dumpdata`), 1,000 rows | 22.0 ms | 19.1 ms (1.15x) |
-| a one-row detail view, a one-row `save()` | | ~1.05x |
-
-What it saves grows with the number of Django-typed values encoded: about 3.5 µs a row here,
-so tens of microseconds on a 25-row page, milliseconds on a 1,000-row list, and nothing you'd
-notice on a one-object response.
-
-`just compare` runs the same payloads through json, simplejson, ujson, orjson and msgspec as
-well; of those, only simplejson and ujson give stock's output, and only on some payloads.
 
 ## Why
 
-Every `JsonResponse`, `json_script` and `serializers.serialize("json")` goes through
-`DjangoJSONEncoder`, and so does every write to a `JSONField(encoder=DjangoJSONEncoder)`.
-CPython's C encoder handles dicts, lists, strings and numbers, but each
-`datetime`, `date`, `time`, `timedelta`, `Decimal`, `UUID` and lazy string is a Python call to
-`DjangoJSONEncoder.default()`. On a 10,000-row list with two datetimes per row that is 70% of
-the time (18.5 of 25.8 ms), and it can't be won back in Python. orjson and msgspec are fast but
-their output differs (separators, datetime precision, float formatting, non-ASCII escaping).
+Every `JsonResponse`, `json_script` and `serializers.serialize("json")` goes through `DjangoJSONEncoder`, and so does every write to a `JSONField(encoder=DjangoJSONEncoder)`. CPython's C encoder handles dicts, lists, strings and numbers, but each `datetime`, `date`, `time`, `timedelta`, `Decimal`, `UUID` and lazy string is a Python call to `DjangoJSONEncoder.default()`. On a 10,000-row list with two datetimes per row that is 70% of the time (18.5 of 25.8 ms).
+
+`orjson` and `msgspec` are (typically) faster encoders, but their output differs (separators, datetime precision, float formatting, non-ASCII escaping).
 
 ## Install
+
+```bash
+uv add dj-encore
+```
+
+OR
 
 ```bash
 pip install dj-encore
 ```
 
 ```python
-INSTALLED_APPS = [..., "dj_encore"]
+INSTALLED_APPS = [
+    ...,
+    "dj_encore",
+]
 ```
 
-That's all: `JsonResponse`, `json_script`, `serializers.serialize("json")`, a
-`JSONField(encoder=DjangoJSONEncoder)` and anything else passing `cls=DjangoJSONEncoder`, or a
-subclass of it, use the native encoder. Or call it directly:
+## Usage
+
+Adding `dj_encore` to your `INSTALLED_APPS` patches Django's `DjangoJSONEncoder` to use the Rust encoder for most payloads.
+
+You can also call it directly:
 
 ```python
 from dj_encore import dumps, DjangoJSONEncoder
@@ -69,31 +66,25 @@ json.dumps(obj, cls=DjangoJSONEncoder)  # the class, without the patch
 
 ### django-ninja
 
-Ninja's `NinjaJSONEncoder` subclasses `DjangoJSONEncoder`, so ninja needs no change either. It
-overrides `default`, which keeps the whole-payload Rust encoder out (it can't know what ninja's
-`default` would do), but ninja's `default` hands datetimes, `Decimal`s and UUIDs to
-`super().default()`, and that is the Rust one. Encoding 1,000 rows with two datetimes, a
-`Decimal` and a UUID took 2.40 ms instead of 4.67 ms (1.9x), with identical output. Encoding is
-only part of a ninja request (Pydantic validates the response first), so the request as a whole
-gains less.
+Ninja's `NinjaJSONEncoder` subclasses `DjangoJSONEncoder`, so `django-ninja` picks up `dj-encore` automatically. Encoding 1,000 rows with two datetimes, a `Decimal` and a UUID took 2.40 ms instead of 4.67 ms (1.9x), with identical output.
 
 ### Django REST framework
 
-DRF's `JSONRenderer` uses its own encoder, not `DjangoJSONEncoder`, so dj-encore doesn't change
-it.
+DRF's `JSONRenderer` uses its own encoder, not `DjangoJSONEncoder`, so `dj-encore` doesn't change anything.
 
 ## Settings
 
 ```python
 DJ_ENCORE = {
     "ENABLED": True,  # False: nothing is patched, Django is unchanged
-    "PATCH": True,  # False: only dumps() and cls=dj_encore.DjangoJSONEncoder are native
-    "NATIVE_TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
-    "NATIVE_ENCODE": True,  # False: CPython encodes the structure; only Django's types are native
+    "PATCH": True,  # False: only dumps() and cls=dj_encore.DjangoJSONEncoder use dj-encore
+    # Django types dj-encore formats; the rest go to Django's default()
+    "TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
+    "ENCODE_PAYLOAD": True,  # False: CPython encodes the structure; dj-encore only formats TYPES
 }
 ```
 
-A type left out of `NATIVE_TYPES` goes through Django's `DjangoJSONEncoder.default()` in
+A type left out of `TYPES` goes through Django's `DjangoJSONEncoder.default()` in
 Python, as in stock.
 
 ## When stock runs
@@ -107,10 +98,12 @@ running any of your code, so stock can then encode the call exactly as it would 
   datetimes with a `tzinfo` other than `datetime.timezone` or `zoneinfo.ZoneInfo`, keys other
   than str/int/float/bool/None, nesting deeper than 128, cycles.
 
-When it gives up, Django's types in that call are still formatted in Rust by the native
+When it gives up, Django's types in that call are still formatted in Rust by dj-encore's
 `DjangoJSONEncoder.default`, except subclasses of them, other tzinfos and lazy strings, which
-get Django's own `default`. At startup each type's output is checked against this Django's;
-a type that differs (Django 6.2 changes datetime output) is left to Django, with a warning.
+get Django's own `default`. At startup each type's output is checked against this Django's.
+Django 6.2 writes datetimes and times with 1-999 µs differently (no `.000`); dj-encore knows
+both and follows the installed Django. A type whose output still differs is left to Django,
+with a warning.
 
 A give-up costs the time already spent. Lists of similar rows give up on the first row, so this
 is small, except for a payload without Django types whose only unsupported value is near its
