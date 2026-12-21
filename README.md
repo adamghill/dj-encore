@@ -53,7 +53,7 @@ INSTALLED_APPS = [
 
 ## Usage
 
-Adding `dj_encore` to your `INSTALLED_APPS` will automatically patch Django's JSON encoding to use the native encoder for most cases.
+Adding `dj_encore` to your `INSTALLED_APPS` patches Django's `DjangoJSONEncoder` to use the Rust encoder for most payloads.
 
 You can also call it directly:
 
@@ -98,7 +98,7 @@ running any of your code, so stock can then encode the call exactly as it would 
   datetimes with a `tzinfo` other than `datetime.timezone` or `zoneinfo.ZoneInfo`, keys other
   than str/int/float/bool/None, nesting deeper than 128, cycles.
 
-When it gives up, Django's types in that call are still formatted in Rust by the native
+When it gives up, Django's types in that call are still formatted in Rust by dj-encore's
 `DjangoJSONEncoder.default`, except subclasses of them, other tzinfos and lazy strings, which
 get Django's own `default`. At startup each type's output is checked against this Django's.
 Django 6.2 writes datetimes and times with 1-999 µs differently (no `.000`); dj-encore knows

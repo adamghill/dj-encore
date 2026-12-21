@@ -1,4 +1,4 @@
-//! dj-encore's native engine.
+//! dj-encore's Rust engine.
 //!
 //! Two entry points. `encode` (src/narrow.rs, docs/adr/0011) encodes whole payloads made of
 //! exact builtins and Django's types, or gives up before any user code runs so stock can encode
@@ -32,8 +32,8 @@ const SUB_MS_NO_FRACTION: u32 = 64;
 
 static MASK: AtomicU32 = AtomicU32::new(0);
 // Counters for tests (docs/conventions.md, "Check that the fast path ran")
-static NATIVE: AtomicU64 = AtomicU64::new(0);
-static STOCK: AtomicU64 = AtomicU64::new(0);
+static DEFAULT_RUST: AtomicU64 = AtomicU64::new(0);
+static DEFAULT_STOCK: AtomicU64 = AtomicU64::new(0);
 static ENCODED: AtomicU64 = AtomicU64::new(0);
 static GAVE_UP: AtomicU64 = AtomicU64::new(0);
 
@@ -60,7 +60,7 @@ extern "C" {
     fn PyMethod_Function(method: *mut ffi::PyObject) -> *mut ffi::PyObject;
 }
 
-/// Small ASCII writer on the stack: every native output is ASCII and at most ~40 bytes.
+/// Small ASCII writer on the stack: every formatted value is ASCII and at most ~40 bytes.
 struct Buf {
     data: [u8; 48],
     len: usize,
@@ -311,8 +311,8 @@ fn uuid<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'p
     buf.to_str(py).map(Some)
 }
 
-/// The native formatting of `o`, or None when stock's `default` must run.
-pub(crate) fn native<'py>(
+/// `o` formatted as Django's `default` would, or None when stock's `default` must run.
+pub(crate) fn format_type<'py>(
     py: Python<'py>,
     state: &State,
     o: &Bound<'py, PyAny>,
@@ -375,11 +375,11 @@ fn default<'py>(
     let state = STATE
         .get(py)
         .ok_or_else(|| PyRuntimeError::new_err("dj_encore._encore.init() wasn't called"))?;
-    if let Some(out) = native(py, state, o)? {
-        NATIVE.fetch_add(1, Relaxed);
+    if let Some(out) = format_type(py, state, o)? {
+        DEFAULT_RUST.fetch_add(1, Relaxed);
         return Ok(out);
     }
-    STOCK.fetch_add(1, Relaxed);
+    DEFAULT_STOCK.fetch_add(1, Relaxed);
     state.stock_default.bind(py).call1((encoder, o))
 }
 
@@ -407,12 +407,12 @@ fn encode<'py>(
         GAVE_UP.fetch_add(1, Relaxed);
         return Ok(None);
     };
-    let native_types = unsafe {
+    let format_types = unsafe {
         let d = default.as_ptr();
         ffi::Py_TYPE(d) as *mut ffi::PyObject == state.method.as_ptr()
             && PyMethod_Function(d) == state.default.as_ptr()
     };
-    let mut enc = narrow::Encoder::new(py, state, native_types, allow_nan, item_sep, key_sep);
+    let mut enc = narrow::Encoder::new(py, state, format_types, allow_nan, item_sep, key_sep);
     if !unsafe { enc.value(o.as_ptr()) } {
         GAVE_UP.fetch_add(1, Relaxed);
         return Ok(None);
@@ -460,20 +460,20 @@ fn init(
         .map_err(|_| PyRuntimeError::new_err("dj_encore._encore.init() was already called"))
 }
 
-/// Which types are formatted natively, a bitmask (DATETIME = 1 ... UUID = 32), plus the rules
+/// Which types are formatted here, a bitmask (DATETIME = 1 ... UUID = 32), plus the rules
 /// this Django's output follows (SUB_MS_NO_FRACTION = 64).
 #[pyfunction]
-fn set_native_types(mask: u32) {
+fn set_types(mask: u32) {
     MASK.store(mask, Relaxed);
 }
 
-/// (default native, default stock, encoded, gave up): `default` calls formatted here and those
+/// (default rust, default stock, encoded, gave up): `default` calls formatted here and those
 /// handed to Django's `default`; `encode` calls served whole and those left to stock.
 #[pyfunction]
 fn stats() -> (u64, u64, u64, u64) {
     (
-        NATIVE.load(Relaxed),
-        STOCK.load(Relaxed),
+        DEFAULT_RUST.load(Relaxed),
+        DEFAULT_STOCK.load(Relaxed),
         ENCODED.load(Relaxed),
         GAVE_UP.load(Relaxed),
     )
@@ -481,7 +481,7 @@ fn stats() -> (u64, u64, u64, u64) {
 
 #[pyfunction]
 fn reset_stats() {
-    for counter in [&NATIVE, &STOCK, &ENCODED, &GAVE_UP] {
+    for counter in [&DEFAULT_RUST, &DEFAULT_STOCK, &ENCODED, &GAVE_UP] {
         counter.store(0, Relaxed);
     }
 }
@@ -510,7 +510,7 @@ fn _encore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(default, m)?)?;
     m.add_function(wrap_pyfunction!(encode, m)?)?;
     m.add_function(wrap_pyfunction!(init, m)?)?;
-    m.add_function(wrap_pyfunction!(set_native_types, m)?)?;
+    m.add_function(wrap_pyfunction!(set_types, m)?)?;
     m.add_function(wrap_pyfunction!(stats, m)?)?;
     m.add_function(wrap_pyfunction!(reset_stats, m)?)?;
     m.add_function(wrap_pyfunction!(as_method, m)?)?;

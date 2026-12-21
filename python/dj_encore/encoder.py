@@ -1,4 +1,4 @@
-"""The native `DjangoJSONEncoder.encode` and `.default`.
+"""dj-encore's `DjangoJSONEncoder.encode` and `.default`, backed by Rust.
 
 `encode` (docs/adr/0011) hands the whole call to `_encore.encode`, which encodes payloads made of
 exact builtins and Django's types in Rust, or gives up before any user code has run; stock's
@@ -42,27 +42,27 @@ _C_ESCAPE_ASCII = getattr(json.encoder, "c_encode_basestring_ascii", None)
 _C_MAKE_ENCODER = getattr(json.encoder, "c_make_encoder", None)
 _json_encoder = json.encoder
 
-# Set by set_native_encode() (DJ_ENCORE["ENCODE_PAYLOAD"]); off without CPython's C encoder
-_native_encode: bool = False
+# Set by set_encode_payload() (DJ_ENCORE["ENCODE_PAYLOAD"]); off without CPython's C encoder
+_encode_payload: bool = False
 # selfcheck.check_encoder()'s answer, once per process
 _encoder_ok: bool | None = None
 
 
-def set_native_types(types) -> None:
-    """Format `types` natively, following this Django's rules, less any whose startup probe
+def set_types(types) -> None:
+    """Format `types` in Rust, following this Django's rules, less any whose startup probe
     differs from Django's output."""
     ok = selfcheck.check(types, STOCK_DEFAULT)
-    _encore.set_native_types(sum(conf.TYPE_BITS[t] for t in ok) | selfcheck.rules(STOCK_DEFAULT))
+    _encore.set_types(sum(conf.TYPE_BITS[t] for t in ok) | selfcheck.rules(STOCK_DEFAULT))
 
 
-def set_native_encode(on: bool) -> None:
+def set_encode_payload(on: bool) -> None:
     """Turn the narrow encoder on (if this runtime allows it and its startup check passes) or
     off."""
-    global _native_encode, _encoder_ok
+    global _encode_payload, _encoder_ok
     allowed = _C_ESCAPE_ASCII is not None and _C_MAKE_ENCODER is not None
     if on and allowed and _encoder_ok is None:
         _encoder_ok = selfcheck.check_encoder(DjangoJSONEncoder, STOCK_ENCODE)
-    _native_encode = bool(on and allowed and _encoder_ok)
+    _encode_payload = bool(on and allowed and _encoder_ok)
 
 
 def encode(self, o):
@@ -70,7 +70,7 @@ def encode(self, o):
     doesn't give up, else stock's, for the whole call."""
     try:
         if (
-            _native_encode
+            _encode_payload
             and self.ensure_ascii is True
             and self.indent is None
             and self.sort_keys is False
@@ -92,7 +92,7 @@ def encode(self, o):
 
 
 class Counts(NamedTuple):
-    default_native: int  # default() calls formatted in Rust
+    default_rust: int  # default() calls formatted in Rust
     default_stock: int  # default() calls handed to Django's default
     encoded: int  # encode() calls served whole by the narrow encoder
     gave_up: int  # encode() calls the narrow encoder left to stock
@@ -111,7 +111,7 @@ class Stats:
 
 
 class DjangoJSONEncoder(DjangoStockEncoder):
-    """Django's DjangoJSONEncoder with the native encode and default, for `cls=` without the
+    """Django's DjangoJSONEncoder with dj-encore's encode and default, for `cls=` without the
     patch."""
 
     encode = encode
@@ -119,10 +119,10 @@ class DjangoJSONEncoder(DjangoStockEncoder):
 
 
 def dumps(obj, **kwargs) -> str:
-    """`json.dumps(obj, cls=DjangoJSONEncoder, **kwargs)`, natively."""
+    """`json.dumps(obj, cls=DjangoJSONEncoder, **kwargs)`, with dj-encore's encoder."""
     return json.dumps(obj, cls=DjangoJSONEncoder, **kwargs)
 
 
 # Everything on until settings say otherwise (AppConfig.ready()): install() alone is enough
-set_native_types(conf.ALL_NATIVE_TYPES)
-set_native_encode(True)
+set_types(conf.ALL_TYPES)
+set_encode_payload(True)

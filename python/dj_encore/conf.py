@@ -4,7 +4,7 @@
         "ENABLED": True,  # False: nothing is patched; Django is unchanged
         "PATCH": True,  # False: only dj_encore.dumps() and cls=dj_encore.DjangoJSONEncoder
         "TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
-        "ENCODE_PAYLOAD": True,  # False: only default() is native; CPython encodes the structure
+        "ENCODE_PAYLOAD": True,  # False: only default() is in Rust; CPython encodes the structure
     }
 
 TYPES are the Django types the engine formats itself; a type left out goes through
@@ -18,7 +18,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 # Bits of the engine's mask, in src/lib.rs's order
 TYPE_BITS = {"datetime": 1, "date": 2, "time": 4, "timedelta": 8, "decimal": 16, "uuid": 32}
-ALL_NATIVE_TYPES = frozenset(TYPE_BITS)
+ALL_TYPES = frozenset(TYPE_BITS)
 # Not a type: the engine writes 1-999 µs with no fraction, as Django 6.2 does (#37108), instead
 # of `.000`. selfcheck.rules() sets it from this Django's own output.
 SUB_MS_NO_FRACTION = 64
@@ -41,17 +41,17 @@ def patch() -> bool:
     return bool(options().get("PATCH", True))
 
 
-def native_encode() -> bool:
+def encode_payload() -> bool:
     return bool(options().get("ENCODE_PAYLOAD", True))
 
 
-def native_types() -> frozenset:
+def types() -> frozenset:
     value = options().get("TYPES")
     if value is None:
-        return ALL_NATIVE_TYPES
-    types = frozenset(value)
-    if not types <= ALL_NATIVE_TYPES:
+        return ALL_TYPES
+    chosen = frozenset(value)
+    if not chosen <= ALL_TYPES:
         raise ImproperlyConfigured(
-            f"DJ_ENCORE['TYPES']: unknown types {sorted(types - ALL_NATIVE_TYPES)}"
+            f"DJ_ENCORE['TYPES']: unknown types {sorted(chosen - ALL_TYPES)}"
         )
-    return types
+    return chosen

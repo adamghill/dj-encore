@@ -61,14 +61,14 @@ def check(types, stock_default) -> frozenset:
     for name, values in probes().items():
         if name not in types:
             continue
-        _encore.set_native_types(TYPE_BITS[name] | rule_bits)
+        _encore.set_types(TYPE_BITS[name] | rule_bits)
         got = [_encore.default(encoder, v) for v in values]
         want = [stock_default(encoder, v) for v in values]
         if got == want:
             ok.add(name)
         else:
             warnings.warn(
-                f"dj_encore: native {name} output differs from this Django's; using Django's "
+                f"dj_encore: {name} output differs from this Django's; using Django's "
                 f"own DjangoJSONEncoder.default for {name} values",
                 RuntimeWarning,
                 stacklevel=2,
@@ -110,7 +110,7 @@ def encoder_probe() -> dict:
 
 def check_encoder(encoder_class, stock_encode, encoder_init=None) -> bool:
     """Whether the narrow encoder may run: JSONEncoder takes the options it knows, and its output
-    equals stock's on the probe. Otherwise warn; the native default still runs."""
+    equals stock's on the probe. Otherwise warn; the Rust default still runs."""
     init = encoder_init or json.JSONEncoder.__init__
     params = tuple(inspect.signature(init).parameters)
     problem = None
@@ -129,7 +129,7 @@ def check_encoder(encoder_class, stock_encode, encoder_init=None) -> bool:
     if problem:
         warnings.warn(
             f"dj_encore: the narrow encoder is off: {problem}. Django's types are still "
-            "formatted natively.",
+            "formatted in Rust.",
             RuntimeWarning,
             stacklevel=2,
         )
