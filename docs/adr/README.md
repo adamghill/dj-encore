@@ -26,6 +26,6 @@ A mention of another ADR links to its file, e.g. [0004](0004-exact-types-else-dj
 | 0009 | [Benchmark against the other JSON libraries, and say which match stock](0009-benchmark-against-other-libraries.md) | Accepted |
 | 0010 | [A full encoder identical to stock's (phase 2)](0010-full-encoder-deferred.md) | Deferred |
 | 0011 | [A narrow encoder for exact builtins, restarting on stock before any user code runs](0011-narrow-encoder-restart-on-stock.md) | Accepted |
-| 0012 | [Plain `json.dumps` and `json.dump` to streams: not patched](0012-stdlib-dumps-and-streams-later.md) | Deferred |
+| 0012 | [Plain `json.dumps` and `json.dump` to streams: not patched](0012-stdlib-dumps-and-streams-later.md) | Deferred (plain `json.dumps`); Proposed (the serializers) |
 | 0013 | [No minify mode: compact output is a stock option, per response](0013-no-output-changing-mode.md) | Rejected (a dj-encore setting) |
 | 0014 | [No `dumps_rows`: encoding row tuples without building dicts](0014-no-dumps-rows.md) | Rejected |
