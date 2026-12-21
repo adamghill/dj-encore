@@ -9,7 +9,7 @@ changed JSON behaviour before (gh-110941). Rules keyed on version numbers miss c
 noticed.
 
 ## Decision
-`selfcheck.py` runs at import and whenever `NATIVE_TYPES` is applied. For each type it compares
+`selfcheck.py` runs at import and whenever `TYPES` is applied. For each type it compares
 the engine's output with Django's own `default` on fixed probe values (milliseconds and
 sub-millisecond microseconds, UTC, ZoneInfo, an offset with seconds and microseconds, years 1
 and 9999, `timedelta.max`, Decimal signalling NaN). A type whose probes differ goes to Django's

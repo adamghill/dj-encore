@@ -1,5 +1,5 @@
 """Stock DjangoJSONEncoder vs dj-encore: output checked identical before anything is timed.
-Columns: stock, dj-encore with only the native default (NATIVE_ENCODE off), dj-encore.
+Columns: stock, dj-encore with only the native default (ENCODE_PAYLOAD off), dj-encore.
 
     just bench
 

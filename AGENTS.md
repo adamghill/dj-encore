@@ -57,8 +57,8 @@ just check      # lint + type + rust + test: run before you commit
   still differs from this Django's `default` stays with Django's, with a `RuntimeWarning`.
 - `python/dj_encore/patching.py`: `install`/`uninstall`/`stock()`. Uninstalled, Django's class
   has its own `default` back and no `encode` of its own.
-- `python/dj_encore/conf.py`: `DJ_ENCORE` (`ENABLED`, `PATCH`, `NATIVE_TYPES`,
-  `NATIVE_ENCODE`), `TYPE_BITS`. `apps.py` applies the last two in `ready()` and on
+- `python/dj_encore/conf.py`: `DJ_ENCORE` (`ENABLED`, `PATCH`, `TYPES`,
+  `ENCODE_PAYLOAD`), `TYPE_BITS`. `apps.py` applies the last two in `ready()` and on
   `setting_changed`.
 - `tests/unit/helpers.py`: `assert_same_as_stock(obj, encoded=, native=, **kwargs)`: the narrow
   encoder served the call; the native `default` formatted at least one value.

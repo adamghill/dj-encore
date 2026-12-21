@@ -6,7 +6,7 @@
 //! `default(o)` for every value it doesn't know, and `default` here is that `default`. Exact `datetime`, `date`, `time`,
 //! `timedelta`, `Decimal` and `UUID` are formatted here, from their fields. Anything else
 //! (subclasses, other tzinfos, aware times, lazy strings, unknown types, a type switched off in
-//! `NATIVE_TYPES`) goes to Django's own `default`, exactly as stock: same call, same arguments,
+//! `TYPES`) goes to Django's own `default`, exactly as stock: same call, same arguments,
 //! same exceptions. See docs/plan.md ("Phases", "`DjangoJSONEncoder.default`").
 
 use std::os::raw::c_int;
@@ -19,7 +19,7 @@ use pyo3::sync::PyOnceLock;
 
 mod narrow;
 
-// NATIVE_TYPES bits: which types this formats itself (dj_encore/conf.py keeps the same list)
+// TYPES bits: which types this formats itself (dj_encore/conf.py keeps the same list)
 const DATETIME: u32 = 1;
 const DATE: u32 = 2;
 const TIME: u32 = 4;

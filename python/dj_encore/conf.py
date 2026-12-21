@@ -3,14 +3,14 @@
     DJ_ENCORE = {
         "ENABLED": True,  # False: nothing is patched; Django is unchanged
         "PATCH": True,  # False: only dj_encore.dumps() and cls=dj_encore.DjangoJSONEncoder
-        "NATIVE_TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
-        "NATIVE_ENCODE": True,  # False: only default() is native; CPython encodes the structure
+        "TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
+        "ENCODE_PAYLOAD": True,  # False: only default() is native; CPython encodes the structure
     }
 
-NATIVE_TYPES are the Django types the engine formats itself; a type left out goes through
-`DjangoJSONEncoder.default()` in Python, exactly as stock. NATIVE_ENCODE is the narrow encoder
-(docs/adr/0011). "ENABLED" and "PATCH" are read once, in AppConfig.ready(); "NATIVE_TYPES" and
-"NATIVE_ENCODE" then and whenever the setting changes (override_settings).
+TYPES are the Django types the engine formats itself; a type left out goes through
+`DjangoJSONEncoder.default()` in Python, exactly as stock. ENCODE_PAYLOAD is the narrow encoder
+(docs/adr/0011). "ENABLED" and "PATCH" are read once, in AppConfig.ready(); "TYPES" and
+"ENCODE_PAYLOAD" then and whenever the setting changes (override_settings).
 """
 
 from django.conf import settings
@@ -22,7 +22,7 @@ ALL_NATIVE_TYPES = frozenset(TYPE_BITS)
 # Not a type: the engine writes 1-999 µs with no fraction, as Django 6.2 does (#37108), instead
 # of `.000`. selfcheck.rules() sets it from this Django's own output.
 SUB_MS_NO_FRACTION = 64
-_KEYS = {"ENABLED", "PATCH", "NATIVE_TYPES", "NATIVE_ENCODE"}
+_KEYS = {"ENABLED", "PATCH", "TYPES", "ENCODE_PAYLOAD"}
 
 
 def options() -> dict:
@@ -42,16 +42,16 @@ def patch() -> bool:
 
 
 def native_encode() -> bool:
-    return bool(options().get("NATIVE_ENCODE", True))
+    return bool(options().get("ENCODE_PAYLOAD", True))
 
 
 def native_types() -> frozenset:
-    value = options().get("NATIVE_TYPES")
+    value = options().get("TYPES")
     if value is None:
         return ALL_NATIVE_TYPES
     types = frozenset(value)
     if not types <= ALL_NATIVE_TYPES:
         raise ImproperlyConfigured(
-            f"DJ_ENCORE['NATIVE_TYPES']: unknown types {sorted(types - ALL_NATIVE_TYPES)}"
+            f"DJ_ENCORE['TYPES']: unknown types {sorted(types - ALL_NATIVE_TYPES)}"
         )
     return types
