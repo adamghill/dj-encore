@@ -53,14 +53,14 @@ kwargs = st.fixed_dictionaries(
 
 
 # Every fuzz test runs twice: with the narrow encoder, and with only the native default
-# (NATIVE_ENCODE off), so both paths are fuzzed
+# (ENCODE_PAYLOAD off), so both paths are fuzzed
 both_paths = pytest.mark.parametrize(
     "narrow", [True, False], ids=["narrow-encoder", "default-only"]
 )
 
 
 def mode(narrow):
-    return override_settings(DJ_ENCORE={"NATIVE_ENCODE": narrow})
+    return override_settings(DJ_ENCORE={"ENCODE_PAYLOAD": narrow})
 
 
 @both_paths

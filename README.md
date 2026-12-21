@@ -77,13 +77,14 @@ DRF's `JSONRenderer` uses its own encoder, not `DjangoJSONEncoder`, so `dj-encor
 ```python
 DJ_ENCORE = {
     "ENABLED": True,  # False: nothing is patched, Django is unchanged
-    "PATCH": True,  # False: only dumps() and cls=dj_encore.DjangoJSONEncoder are native
-    "NATIVE_TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
-    "NATIVE_ENCODE": True,  # False: CPython encodes the structure; only Django's types are native
+    "PATCH": True,  # False: only dumps() and cls=dj_encore.DjangoJSONEncoder use dj-encore
+    # Django types dj-encore formats; the rest go to Django's default()
+    "TYPES": ["datetime", "date", "time", "timedelta", "decimal", "uuid"],
+    "ENCODE_PAYLOAD": True,  # False: CPython encodes the structure; dj-encore only formats TYPES
 }
 ```
 
-A type left out of `NATIVE_TYPES` goes through Django's `DjangoJSONEncoder.default()` in
+A type left out of `TYPES` goes through Django's `DjangoJSONEncoder.default()` in
 Python, as in stock.
 
 ## When stock runs

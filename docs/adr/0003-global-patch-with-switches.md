@@ -13,9 +13,9 @@ only the callers that change their code.
   ([0011](0011-narrow-encoder-restart-on-stock.md)) in place, so every caller and every subclass that
   doesn't override `default` gets it. `uninstall()` puts Django's function back.
 - `DJ_ENCORE` settings: `ENABLED` (False: nothing patched), `PATCH` (False: only the explicit
-  `dj_encore.dumps()` and `dj_encore.DjangoJSONEncoder`), `NATIVE_TYPES` (types formatted in
-  Rust; the rest go to Django's `default`), `NATIVE_ENCODE` (the narrow encoder).
-- `NATIVE_TYPES` is pushed to the engine as a bitmask in `ready()` and on `setting_changed`,
+  `dj_encore.dumps()` and `dj_encore.DjangoJSONEncoder`), `TYPES` (types formatted in
+  Rust; the rest go to Django's `default`), `ENCODE_PAYLOAD` (the narrow encoder).
+- `TYPES` is pushed to the engine as a bitmask in `ready()` and on `setting_changed`,
   not read per call: `default` runs once per value.
 
 ## Consequences

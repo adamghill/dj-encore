@@ -11,7 +11,7 @@ decisions are recorded as ADRs in [adr/](adr/README.md). Name: **dj-encore** (a 
 
 | Question | Decision |
 |---|---|
-| Patch scope | Global patch of `DjangoJSONEncoder.default` (phase 1; phase 2 would patch `encode`), with settings to turn parts off: `ENABLED` (nothing patched), `PATCH` (explicit API only), `NATIVE_TYPES` (types the engine formats; the rest go through `default()`). |
+| Patch scope | Global patch of `DjangoJSONEncoder.default` (phase 1; phase 2 would patch `encode`), with settings to turn parts off: `ENABLED` (nothing patched), `PATCH` (explicit API only), `TYPES` (types the engine formats; the rest go through `default()`). |
 | Plain `json.dumps` (stdlib encoder) | Later, behind its own switch. |
 | `json.dump` to streams | Later; left alone in v1. |
 | Wheels | Per Python version (cp311-cp314), no abi3: the engine needs the string and datetime C API. |
@@ -34,7 +34,7 @@ everything it does today; only the formatting of Django's types moves to Rust. M
 
 So the cost is formatting, and CPython's own `isoformat` is slow; the hook adds ~1.7 ms. A Rust
 `default` that formats exact `datetime`, `date`, `time`, `timedelta`, `Decimal` and `UUID`
-(the `NATIVE_TYPES` setting) and calls Django's own `default` for anything else should land
+(the `TYPES` setting) and calls Django's own `default` for anything else should land
 near 4.8 + 1.7 + ~1 ≈ **7-8 ms (~3.3x)**, for a fraction of the risk:
 
 - Identity is easy to prove: only six exact types' formatting is ours. Floats, string escaping,

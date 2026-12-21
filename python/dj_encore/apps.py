@@ -6,8 +6,8 @@ from django.core.signals import setting_changed
 
 
 def apply_native_types():
-    """Tell the engine which types to format (NATIVE_TYPES, less any whose startup probe
-    differs from Django's own output: selfcheck.py) and whether to encode (NATIVE_ENCODE)."""
+    """Tell the engine which types to format (TYPES, less any whose startup probe
+    differs from Django's own output: selfcheck.py) and whether to encode (ENCODE_PAYLOAD)."""
     from dj_encore import conf, encoder
 
     encoder.set_native_types(conf.native_types())
@@ -15,7 +15,7 @@ def apply_native_types():
 
 
 def on_setting_changed(setting, **kwargs):
-    """DJ_ENCORE changed (override_settings): apply NATIVE_TYPES and NATIVE_ENCODE again. A bad value is
+    """DJ_ENCORE changed (override_settings): apply TYPES and ENCODE_PAYLOAD again. A bad value is
     ready()'s to report, as at startup; until then the types stay as they were."""
     if setting == "DJ_ENCORE":
         with contextlib.suppress(ImproperlyConfigured):

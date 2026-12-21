@@ -66,7 +66,7 @@ def test_explicit_api_without_the_patch(restore_install):
 
 
 @pytest.mark.parametrize(
-    "options", [{"NOPE": True}, {"NATIVE_TYPES": ["datetime", "money"]}], ids=["key", "type"]
+    "options", [{"NOPE": True}, {"TYPES": ["datetime", "money"]}], ids=["key", "type"]
 )
 def test_bad_settings_fail_at_startup(options):
     with override_settings(DJ_ENCORE=options), pytest.raises(ImproperlyConfigured):
@@ -75,7 +75,7 @@ def test_bad_settings_fail_at_startup(options):
 
 def test_native_types_default_and_override():
     assert conf.native_types() == conf.ALL_NATIVE_TYPES
-    with override_settings(DJ_ENCORE={"NATIVE_TYPES": ["uuid"]}):
+    with override_settings(DJ_ENCORE={"TYPES": ["uuid"]}):
         assert conf.native_types() == {"uuid"}
 
 
@@ -95,15 +95,15 @@ ONE_OF_EACH = {
 @pytest.mark.parametrize("off", ONE_OF_EACH)
 def test_each_native_type_can_be_turned_off(off):
     others = [name for name in ONE_OF_EACH if name != off]
-    with override_settings(DJ_ENCORE={"NATIVE_TYPES": others}):
+    with override_settings(DJ_ENCORE={"TYPES": others}):
         assert_same_as_stock(ONE_OF_EACH[off], encoded=False, native=False)
         assert_same_as_stock([ONE_OF_EACH[name] for name in others], encoded=True)
 
 
 def test_native_types_off_goes_to_django():
-    with override_settings(DJ_ENCORE={"NATIVE_TYPES": ["uuid"]}):
+    with override_settings(DJ_ENCORE={"TYPES": ["uuid"]}):
         assert_same_as_stock(AT, encoded=False, native=False)
-    with override_settings(DJ_ENCORE={"NATIVE_ENCODE": False}):
+    with override_settings(DJ_ENCORE={"ENCODE_PAYLOAD": False}):
         assert_same_as_stock(AT, encoded=False, native=True)
     assert_same_as_stock(AT, encoded=True, native=False)
 

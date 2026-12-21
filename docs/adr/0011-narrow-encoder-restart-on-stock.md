@@ -12,7 +12,7 @@ Accepted with the invariant change below. What was built beyond the prototype:
   `allow_nan` a bool), so an odd option value's `__bool__` never runs twice. Also checked:
   no `iterencode` override on the class or the instance, and `json.encoder`'s
   `encode_basestring_ascii` and `c_make_encoder` not replaced.
-- `DJ_ENCORE["NATIVE_ENCODE"]` turns it off (the native `default` stays). Free-threaded builds
+- `DJ_ENCORE["ENCODE_PAYLOAD"]` turns it off (the native `default` stays). Free-threaded builds
   use it, with a critical section on each list and dict
   ([0008](0008-free-threaded-runs-native.md)).
 - Tests: `tests/unit/test_narrow.py` (the accepted set fuzzed with every separator form; user

@@ -289,7 +289,7 @@ def test_replaced_json_functions_go_to_stock(monkeypatch):
 
 
 def test_setting_turns_it_off():
-    with override_settings(DJ_ENCORE={"NATIVE_ENCODE": False}):
+    with override_settings(DJ_ENCORE={"ENCODE_PAYLOAD": False}):
         assert_same_as_stock([1], encoded=False)
     assert_same_as_stock([1], encoded=True)
 

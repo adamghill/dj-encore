@@ -42,7 +42,7 @@ _C_ESCAPE_ASCII = getattr(json.encoder, "c_encode_basestring_ascii", None)
 _C_MAKE_ENCODER = getattr(json.encoder, "c_make_encoder", None)
 _json_encoder = json.encoder
 
-# Set by set_native_encode() (DJ_ENCORE["NATIVE_ENCODE"]); off without CPython's C encoder
+# Set by set_native_encode() (DJ_ENCORE["ENCODE_PAYLOAD"]); off without CPython's C encoder
 _native_encode: bool = False
 # selfcheck.check_encoder()'s answer, once per process
 _encoder_ok: bool | None = None
