@@ -11,7 +11,7 @@ decisions are recorded as ADRs in [adr/](adr/README.md). Name: **dj-encore** (a 
 
 | Question | Decision |
 |---|---|
-| Patch scope | Global patch of `DjangoJSONEncoder.default` (phase 1; phase 2 would patch `encode`), with settings to turn parts off: `ENABLED` (nothing patched), `PATCH` (explicit API only), `NATIVE_TYPES` (types the engine formats; the rest go through `default()`). |
+| Patch scope | Global patch of `DjangoJSONEncoder.default` (phase 1; phase 2 would patch `encode`), with settings to turn parts off: `ENABLED` (nothing patched), `PATCH` (explicit API only), `TYPES` (types the engine formats; the rest go through `default()`). |
 | Plain `json.dumps` (stdlib encoder) | Later, behind its own switch. |
 | `json.dump` to streams | Later; left alone in v1. |
 | Wheels | Per Python version (cp311-cp314), no abi3: the engine needs the string and datetime C API. |
@@ -34,7 +34,7 @@ everything it does today; only the formatting of Django's types moves to Rust. M
 
 So the cost is formatting, and CPython's own `isoformat` is slow; the hook adds ~1.7 ms. A Rust
 `default` that formats exact `datetime`, `date`, `time`, `timedelta`, `Decimal` and `UUID`
-(the `NATIVE_TYPES` setting) and calls Django's own `default` for anything else should land
+(the `TYPES` setting) and calls Django's own `default` for anything else should land
 near 4.8 + 1.7 + ~1 ≈ **7-8 ms (~3.3x)**, for a fraction of the risk:
 
 - Identity is easy to prove: only six exact types' formatting is ours. Floats, string escaping,
@@ -380,10 +380,10 @@ As in `docs/conventions.md`, comparing with stock, never with hand-written strin
 | dj-mint | Rust build, wheels and CI already there | dj-mint is the ORM fast path; JSON users would install an ORM patch to get it; abi3 vs per-version wheels conflict |
 | dj-fresco | also "format values like Django does" | pure Python today; adding Rust changes its build for everyone |
 
-Decided: the repo `../dj-encore`, built like dj-mint. Later, dj-overdrive installs it as a runtime
-dependency (one more `ready()` in `dj_overdrive.apps`), once the engine passes Django's suite.
-A REST framework built on Django's encoder gets it for free through the patch when it is
-installed, and can list it as an optional extra.
+Decided: the repo `../dj-encore`, built like dj-mint. Later, dj-bebop installs it as a runtime
+dependency (one more `ready()` in `dj_bebop.apps`), once the engine passes Django's suite.
+A REST framework built on Django's encoder can depend on it and pass
+`cls=dj_encore.DjangoJSONEncoder`, without the patch.
 
 ## Accepted differences (proposed)
 
@@ -398,8 +398,9 @@ installed, and can list it as an optional extra.
 
 (Name, patch scope, stdlib `json.dumps`, streams and wheels are decided: see "Decisions".)
 
-6. **Django 6.2** changes datetime/time output (#37108); the probe handles it, but it must be
-   tested on main before 6.2 ships.
+6. **Django 6.2** changes datetime/time output (#37108). Done: the engine has both rules and
+   the probe picks the one this Django writes ([ADR 0005](adr/0005-startup-probe-per-type.md));
+   the suite runs on Django's main branch in CI, weekly too, until 6.2 ships.
 7. **Patch-release drift in CPython** (gh-110941, gh-142831, gh-148241 on the 3.14 branch): the
    probe guards the known ones; an unknown change in a patch release is only caught by the
    matrix. Run the suite on each new CPython patch release.

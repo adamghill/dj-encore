@@ -83,7 +83,7 @@ separators = st.sampled_from([None, (",", ":"), (", ", ": "), (",", ": "), (" , 
 
 @given(values, separators)
 def test_fuzz_serves_the_accepted_set(value, seps):
-    assert_same_as_stock(value, encoded=True, native=False, separators=seps)
+    assert_same_as_stock(value, encoded=True, rust_default=False, separators=seps)
 
 
 @given(values)
@@ -289,7 +289,7 @@ def test_replaced_json_functions_go_to_stock(monkeypatch):
 
 
 def test_setting_turns_it_off():
-    with override_settings(DJ_ENCORE={"NATIVE_ENCODE": False}):
+    with override_settings(DJ_ENCORE={"ENCODE_PAYLOAD": False}):
         assert_same_as_stock([1], encoded=False)
     assert_same_as_stock([1], encoded=True)
 
@@ -313,8 +313,8 @@ def test_uuid_int_outside_128_bits_goes_to_django(value):
     """UUID() never makes one, but its `int` is a plain attribute: stock's '%032x' decides."""
     odd = uuid.UUID(int=0)
     object.__setattr__(odd, "int", value)
-    assert_same_as_stock(odd, encoded=False, native=False)
-    assert_same_as_stock({"id": odd}, encoded=False, native=False, separators=(",", ":"))
+    assert_same_as_stock(odd, encoded=False, rust_default=False)
+    assert_same_as_stock({"id": odd}, encoded=False, rust_default=False, separators=(",", ":"))
 
 
 def test_deep_nesting_gives_up():

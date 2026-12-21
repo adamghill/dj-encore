@@ -13,7 +13,7 @@ _patched: set[str] = set()
 
 
 def install():
-    """Give Django's DjangoJSONEncoder (and subclasses that don't override them) the native
+    """Give Django's DjangoJSONEncoder (and subclasses that don't override them) dj-encore's
     encode and default. An attribute another library already replaced is left alone, with a
     warning: its code runs, as without dj_encore. Idempotent."""
     global _installed

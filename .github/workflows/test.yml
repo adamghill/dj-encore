@@ -1,6 +1,7 @@
 name: test
 
 # Draft PRs don't run CI: the full matrix runs once a PR is ready for review, then on main.
+# Weekly, only Django's main branch runs, to see the next release's changes as they land.
 on:
   push:
     branches: [main]
@@ -8,6 +9,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore: ["**.md", "docs/**", "LICENSE"]
+  schedule:
+    - cron: "0 6 * * 1"
 
 # A new push to a PR cancels the PR's older run. Runs on main always finish.
 concurrency:
@@ -16,7 +19,7 @@ concurrency:
 
 jobs:
   test:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -45,8 +48,29 @@ jobs:
       - name: Run tests
         run: pytest tests/unit
 
+  # Django's main branch, for its next release (6.2 changes datetime/time output, #37108). Not
+  # required: main can break for reasons of its own.
+  django-main:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install package + Django main
+        run: |
+          pip install maturin pytest hypothesis tzdata
+          pip install "django @ git+https://github.com/django/django@main"
+          pip install -e .
+      - name: Run tests
+        run: pytest tests/unit
+
   lint:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +100,7 @@ jobs:
   # A release wheel, built and tested on each OS: a platform that can't build or pass shows up
   # here, not halfway through a release.
   build:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

@@ -1,4 +1,4 @@
-"""Mutation check for the narrow encoder: each mutation is a bug the tests must catch.
+"""Mutation check for the narrow encoder and Django's output rules: each mutation is a bug the tests must catch.
 
 Each entry puts one bug back (Rust ones rebuild the extension, ~30 s each), runs
 `pytest tests/unit`, requires a failure, and restores the file. Run before changing the
@@ -13,6 +13,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RS, PY = ROOT / "src/narrow.rs", ROOT / "python/dj_encore/encoder.py"
+LIB, CHECK = ROOT / "src/lib.rs", ROOT / "python/dj_encore/selfcheck.py"
 M = [
     (RS, "i >= 0x7f", "i > 0x7f", "0x7f copied raw"),
     (
@@ -73,6 +74,20 @@ M = [
         "replaced escape ignored",
     ),
     (PY, "            and self.ensure_ascii is True\n", "", "ensure_ascii ignored"),
+    # Django 6.2's datetime/time rule (#37108)
+    (
+        LIB,
+        "if micro >= 1000 || (micro != 0 && !sub_ms_no_fraction) {",
+        "if micro != 0 {",
+        "6.2 rule ignored by the engine",
+    ),
+    (
+        CHECK,
+        'return SUB_MS_NO_FRACTION if value == "2026-01-02T03:04:05" else 0',
+        "return 0",
+        "6.2 rule never read",
+    ),
+    (PY, " | selfcheck.rules(STOCK_DEFAULT)", "", "6.2 rule not applied at startup"),
 ]
 
 
@@ -92,7 +107,7 @@ for path, old, new, label in M:
     assert src.count(old) == 1, f"{label}: pattern found {src.count(old)} times"
     path.write_text(src.replace(old, new))
     try:
-        if path == RS:
+        if path.suffix == ".rs":
             build()
         r = run(
             [".venv/bin/python", "-m", "pytest", "tests/unit", "-q", "-x", "-p", "no:cacheprovider"]

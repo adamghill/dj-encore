@@ -1,4 +1,4 @@
-//! dj-encore's native engine.
+//! dj-encore's Rust engine.
 //!
 //! Two entry points. `encode` (src/narrow.rs, docs/adr/0011) encodes whole payloads made of
 //! exact builtins and Django's types, or gives up before any user code runs so stock can encode
@@ -6,7 +6,7 @@
 //! `default(o)` for every value it doesn't know, and `default` here is that `default`. Exact `datetime`, `date`, `time`,
 //! `timedelta`, `Decimal` and `UUID` are formatted here, from their fields. Anything else
 //! (subclasses, other tzinfos, aware times, lazy strings, unknown types, a type switched off in
-//! `NATIVE_TYPES`) goes to Django's own `default`, exactly as stock: same call, same arguments,
+//! `TYPES`) goes to Django's own `default`, exactly as stock: same call, same arguments,
 //! same exceptions. See docs/plan.md ("Phases", "`DjangoJSONEncoder.default`").
 
 use std::os::raw::c_int;
@@ -19,18 +19,21 @@ use pyo3::sync::PyOnceLock;
 
 mod narrow;
 
-// NATIVE_TYPES bits: which types this formats itself (dj_encore/conf.py keeps the same list)
+// TYPES bits: which types this formats itself (dj_encore/conf.py keeps the same list)
 const DATETIME: u32 = 1;
 const DATE: u32 = 2;
 const TIME: u32 = 4;
 const TIMEDELTA: u32 = 8;
 const DECIMAL: u32 = 16;
 const UUID: u32 = 32;
+// Not a type: Django 6.2's rule for datetimes and times (#37108), 1-999 µs written with no
+// fraction instead of `.000`. Set when the startup probe finds this Django's default follows it.
+const SUB_MS_NO_FRACTION: u32 = 64;
 
 static MASK: AtomicU32 = AtomicU32::new(0);
 // Counters for tests (docs/conventions.md, "Check that the fast path ran")
-static NATIVE: AtomicU64 = AtomicU64::new(0);
-static STOCK: AtomicU64 = AtomicU64::new(0);
+static DEFAULT_RUST: AtomicU64 = AtomicU64::new(0);
+static DEFAULT_STOCK: AtomicU64 = AtomicU64::new(0);
 static ENCODED: AtomicU64 = AtomicU64::new(0);
 static GAVE_UP: AtomicU64 = AtomicU64::new(0);
 
@@ -57,7 +60,7 @@ extern "C" {
     fn PyMethod_Function(method: *mut ffi::PyObject) -> *mut ffi::PyObject;
 }
 
-/// Small ASCII writer on the stack: every native output is ASCII and at most ~40 bytes.
+/// Small ASCII writer on the stack: every formatted value is ASCII and at most ~40 bytes.
 struct Buf {
     data: [u8; 48],
     len: usize,
@@ -146,15 +149,24 @@ fn write_date(buf: &mut Buf, year: c_int, month: c_int, day: c_int) {
     buf.padded(day as u64, 2);
 }
 
-/// `HH:MM:SS`, then `.mmm` when there are microseconds: `isoformat()` cut to milliseconds as
-/// Django does (`r[:23] + r[26:]` for datetimes, `r[:12]` for times).
-fn write_time(buf: &mut Buf, hour: c_int, minute: c_int, second: c_int, micro: c_int) {
+/// `HH:MM:SS`, then `.mmm`. Django 5.2-6.1 cut `isoformat()` to milliseconds (`r[:23] + r[26:]`
+/// for datetimes, `r[:12]` for times), so any microseconds give `.mmm`, `.000` included; 6.2
+/// asks for `timespec="milliseconds"` only when there is a whole millisecond
+/// (`sub_ms_no_fraction`).
+fn write_time(
+    buf: &mut Buf,
+    hour: c_int,
+    minute: c_int,
+    second: c_int,
+    micro: c_int,
+    sub_ms_no_fraction: bool,
+) {
     buf.padded(hour as u64, 2);
     buf.byte(b':');
     buf.padded(minute as u64, 2);
     buf.byte(b':');
     buf.padded(second as u64, 2);
-    if micro != 0 {
+    if micro >= 1000 || (micro != 0 && !sub_ms_no_fraction) {
         buf.byte(b'.');
         buf.padded((micro / 1000) as u64, 3);
     }
@@ -204,6 +216,7 @@ fn datetime<'py>(
     py: Python<'py>,
     state: &State,
     o: &Bound<'py, PyAny>,
+    sub_ms_no_fraction: bool,
 ) -> PyResult<Option<Bound<'py, PyAny>>> {
     let p = o.as_ptr();
     let mut buf = Buf::new();
@@ -221,6 +234,7 @@ fn datetime<'py>(
             ffi::PyDateTime_DATE_GET_MINUTE(p),
             ffi::PyDateTime_DATE_GET_SECOND(p),
             ffi::PyDateTime_DATE_GET_MICROSECOND(p),
+            sub_ms_no_fraction,
         );
         let tz = ffi::PyDateTime_DATE_GET_TZINFO(p);
         if tz == ffi::PyDateTime_TimeZone_UTC() {
@@ -297,8 +311,8 @@ fn uuid<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'p
     buf.to_str(py).map(Some)
 }
 
-/// The native formatting of `o`, or None when stock's `default` must run.
-pub(crate) fn native<'py>(
+/// `o` formatted as Django's `default` would, or None when stock's `default` must run.
+pub(crate) fn format_type<'py>(
     py: Python<'py>,
     state: &State,
     o: &Bound<'py, PyAny>,
@@ -309,7 +323,7 @@ pub(crate) fn native<'py>(
     unsafe {
         if ffi::PyDateTime_CheckExact(p) != 0 {
             if mask & DATETIME != 0 {
-                return datetime(py, state, o);
+                return datetime(py, state, o, mask & SUB_MS_NO_FRACTION != 0);
             }
         } else if ffi::PyDate_CheckExact(p) != 0 {
             if mask & DATE != 0 {
@@ -332,6 +346,7 @@ pub(crate) fn native<'py>(
                     ffi::PyDateTime_TIME_GET_MINUTE(p),
                     ffi::PyDateTime_TIME_GET_SECOND(p),
                     ffi::PyDateTime_TIME_GET_MICROSECOND(p),
+                    mask & SUB_MS_NO_FRACTION != 0,
                 );
                 return buf.to_str(py).map(Some);
             }
@@ -360,11 +375,11 @@ fn default<'py>(
     let state = STATE
         .get(py)
         .ok_or_else(|| PyRuntimeError::new_err("dj_encore._encore.init() wasn't called"))?;
-    if let Some(out) = native(py, state, o)? {
-        NATIVE.fetch_add(1, Relaxed);
+    if let Some(out) = format_type(py, state, o)? {
+        DEFAULT_RUST.fetch_add(1, Relaxed);
         return Ok(out);
     }
-    STOCK.fetch_add(1, Relaxed);
+    DEFAULT_STOCK.fetch_add(1, Relaxed);
     state.stock_default.bind(py).call1((encoder, o))
 }
 
@@ -392,12 +407,12 @@ fn encode<'py>(
         GAVE_UP.fetch_add(1, Relaxed);
         return Ok(None);
     };
-    let native_types = unsafe {
+    let format_types = unsafe {
         let d = default.as_ptr();
         ffi::Py_TYPE(d) as *mut ffi::PyObject == state.method.as_ptr()
             && PyMethod_Function(d) == state.default.as_ptr()
     };
-    let mut enc = narrow::Encoder::new(py, state, native_types, allow_nan, item_sep, key_sep);
+    let mut enc = narrow::Encoder::new(py, state, format_types, allow_nan, item_sep, key_sep);
     if !unsafe { enc.value(o.as_ptr()) } {
         GAVE_UP.fetch_add(1, Relaxed);
         return Ok(None);
@@ -445,19 +460,20 @@ fn init(
         .map_err(|_| PyRuntimeError::new_err("dj_encore._encore.init() was already called"))
 }
 
-/// Which types are formatted natively: a bitmask (DATETIME = 1 ... UUID = 32).
+/// Which types are formatted here, a bitmask (DATETIME = 1 ... UUID = 32), plus the rules
+/// this Django's output follows (SUB_MS_NO_FRACTION = 64).
 #[pyfunction]
-fn set_native_types(mask: u32) {
+fn set_types(mask: u32) {
     MASK.store(mask, Relaxed);
 }
 
-/// (default native, default stock, encoded, gave up): `default` calls formatted here and those
+/// (default rust, default stock, encoded, gave up): `default` calls formatted here and those
 /// handed to Django's `default`; `encode` calls served whole and those left to stock.
 #[pyfunction]
 fn stats() -> (u64, u64, u64, u64) {
     (
-        NATIVE.load(Relaxed),
-        STOCK.load(Relaxed),
+        DEFAULT_RUST.load(Relaxed),
+        DEFAULT_STOCK.load(Relaxed),
         ENCODED.load(Relaxed),
         GAVE_UP.load(Relaxed),
     )
@@ -465,7 +481,7 @@ fn stats() -> (u64, u64, u64, u64) {
 
 #[pyfunction]
 fn reset_stats() {
-    for counter in [&NATIVE, &STOCK, &ENCODED, &GAVE_UP] {
+    for counter in [&DEFAULT_RUST, &DEFAULT_STOCK, &ENCODED, &GAVE_UP] {
         counter.store(0, Relaxed);
     }
 }
@@ -494,7 +510,7 @@ fn _encore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(default, m)?)?;
     m.add_function(wrap_pyfunction!(encode, m)?)?;
     m.add_function(wrap_pyfunction!(init, m)?)?;
-    m.add_function(wrap_pyfunction!(set_native_types, m)?)?;
+    m.add_function(wrap_pyfunction!(set_types, m)?)?;
     m.add_function(wrap_pyfunction!(stats, m)?)?;
     m.add_function(wrap_pyfunction!(reset_stats, m)?)?;
     m.add_function(wrap_pyfunction!(as_method, m)?)?;

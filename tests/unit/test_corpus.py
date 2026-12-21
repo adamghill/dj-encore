@@ -136,9 +136,18 @@ KWARGS = {
 }
 
 
-# Values the native default formats: when the narrow encoder doesn't serve the call, the C
-# encoder calls default for them, and it must format at least one natively
-NATIVE = {"datetimes", "zoneinfo", "offsets", "date", "times", "timedeltas", "decimals", "uuid"}
+# Values the Rust default formats: when the narrow encoder doesn't serve the call, the C
+# encoder calls default for them, and it must format at least one in Rust
+RUST_DEFAULT = {
+    "datetimes",
+    "zoneinfo",
+    "offsets",
+    "date",
+    "times",
+    "timedeltas",
+    "decimals",
+    "uuid",
+}
 # Values the narrow encoder gives up on: Python subclasses of containers (their items()/
 # __iter__ can be user code), unsupported keys, and anything whose default() is user code
 GIVES_UP = {
@@ -166,8 +175,8 @@ def test_value(name, kwargs_name):
     kwargs = KWARGS[kwargs_name]
     nan_refused = name == "nan" and kwargs_name == "allow_nan-off"
     encoded = kwargs_name in NARROW_KWARGS and name not in GIVES_UP and not nan_refused
-    native = False if encoded else name in NATIVE
-    assert_same_as_stock(VALUES[name], encoded=encoded, native=native, **kwargs)
+    rust_default = False if encoded else name in RUST_DEFAULT
+    assert_same_as_stock(VALUES[name], encoded=encoded, rust_default=rust_default, **kwargs)
 
 
 def test_circular_reference():

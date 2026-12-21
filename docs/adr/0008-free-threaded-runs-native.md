@@ -10,7 +10,7 @@ would read dicts and lists in place, which without the GIL needs CPython's criti
 The module is `gil_used = false`, and free-threaded builds use the native `default`:
 
 - It reads only immutable objects: datetime fields, a `UUID`'s `int`, `str(Decimal)`.
-- Its shared state is set once (`init`, a `PyOnceLock`) or atomic (the `NATIVE_TYPES` mask, the
+- Its shared state is set once (`init`, a `PyOnceLock`) or atomic (the `TYPES` mask, the
   test counters).
 - It reads no containers. Stock's C encoder still walks them, exactly as in stock.
 
