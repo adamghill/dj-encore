@@ -73,7 +73,8 @@ What differs from stock when a whole dump is one chunk:
 - **Writes.** One per dump instead of ~33. A stream that counts or flushes writes sees it.
 - **Memory.** The dump is built whole before it is written. Per model instance that is a few
   hundred bytes; for one `json.dump` of a large list it is the whole output (1.6 MB for 10,000
-  rows).
+  rows). This rules out a general `json.dump` patch; the hook proposed below buffers one model
+  instance at a time.
 
 ### Where to patch the stream path
 - **Not `DjangoJSONEncoder.iterencode`.** It is the streaming API: code that passes
@@ -84,11 +85,12 @@ What differs from stock when a whole dump is one chunk:
   try the narrow encoder and write its output once; if it gives up, call `json.dump` as stock
   does. The narrow encoder gives up before any user code runs, and every error case is a
   give-up, so stock then writes its own partial output and raises its own exception. Output,
-  exceptions and partial writes all match stock; only the number of writes differs. Two ways
-  to hook it: replace `end_object` (copies Django's ~10 lines of separator logic, a new Django
-  internal for `AGENTS.md`'s list and the startup probe), or give the two serializer modules a
-  `json` stand-in whose `dump` tries the narrow encoder first (no copied code, but it swaps a
-  module global).
+  exceptions and partial writes all match stock; only the number of writes differs, and one
+  instance's JSON is held in memory before it is written. Two ways to hook it: replace
+  `end_object` (copies Django's ~10 lines of separator logic, a new Django internal for
+  `AGENTS.md`'s list and the startup probe), or give the two serializer modules a `json`
+  stand-in whose `dump` tries the narrow encoder first (no copied code, but it swaps a module
+  global).
 - **It needs** the narrow encoder's `ensure_ascii=False` path, since that is what the
   serializers pass; without it this hook gains nothing over today. Each instance is its own
   attempt, so a model whose values make the narrow encoder give up pays for a short attempt per
