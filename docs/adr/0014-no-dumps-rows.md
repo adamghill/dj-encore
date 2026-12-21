@@ -25,6 +25,6 @@ a page-sized response doesn't pay for a public function that callers must rewrit
 
 ## Consequences
 - Revisit if fetching gets much cheaper, or for exports of 10,000 rows or more.
-- Found on the way, and not built: `native()` makes a temporary `str` for each date, time,
+- Found on the way, and not built: `format_type()` makes a temporary `str` for each date, time,
   timedelta and UUID, which the narrow encoder then copies. Writing them straight to the output
   made encoding about 9% faster with no API change, and passed the unit tests.
