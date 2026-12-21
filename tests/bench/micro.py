@@ -35,7 +35,7 @@ dates = [d.date() for d in aware]
 decimals = [decimal.Decimal(f"{i}.50") for i in range(N)]
 formatted = [STOCK_DEFAULT(DjangoJSONEncoder(), d) for d in aware]
 enc = DjangoJSONEncoder()
-native = _encore.default
+rust_default = _encore.default
 
 
 def per_value(fn, n=30):
@@ -69,14 +69,14 @@ def main():
         "list comprehension alone": lambda: [x for x in aware],  # noqa: C416
         "PyO3 call overhead (_encore.noop)": lambda: [_encore.noop(enc, x) for x in aware],
         "Django default, aware UTC datetime": lambda: [STOCK_DEFAULT(enc, x) for x in aware],
-        "native default, aware UTC datetime": lambda: [native(enc, x) for x in aware],
-        "native default, fixed-offset datetime": lambda: [native(enc, x) for x in offset],
-        "native default, naive datetime": lambda: [native(enc, x) for x in naive],
-        "native default, date": lambda: [native(enc, x) for x in dates],
-        "native default, Decimal": lambda: [native(enc, x) for x in decimals],
+        "Rust default, aware UTC datetime": lambda: [rust_default(enc, x) for x in aware],
+        "Rust default, fixed-offset datetime": lambda: [rust_default(enc, x) for x in offset],
+        "Rust default, naive datetime": lambda: [rust_default(enc, x) for x in naive],
+        "Rust default, date": lambda: [rust_default(enc, x) for x in dates],
+        "Rust default, Decimal": lambda: [rust_default(enc, x) for x in decimals],
         "json.dumps, already strings": lambda: json.dumps(formatted),
         "json.dumps, default returns a constant": lambda: json.dumps(aware, default=lambda o: ""),
-        "json.dumps, native default": lambda: json.dumps(aware, cls=DjangoJSONEncoder),
+        "json.dumps, Rust default": lambda: json.dumps(aware, cls=DjangoJSONEncoder),
     }
     for label, fn in calls.items():
         print(f"{per_value(fn):9.1f}  {label}")
@@ -84,20 +84,20 @@ def main():
     print("\n10,000 rows (2 datetimes + Decimal each), ms")
     data = rows()
     pre = [
-        {k: native(enc, v) if not isinstance(v, int | str) else v for k, v in r.items()}
+        {k: rust_default(enc, v) if not isinstance(v, int | str) else v for k, v in r.items()}
         for r in data
     ]
     assert json.dumps(pre) == json.dumps(data, cls=DjangoJSONEncoder)
     parts = {
         "structure only (values pre-formatted)": lambda: json.dumps(pre),
         "structure + a free default (constant)": lambda: json.dumps(data, default=lambda o: ""),
-        "dj-encore, native default only": lambda: json.dumps(data, cls=DjangoJSONEncoder),
+        "dj-encore, Rust default only": lambda: json.dumps(data, cls=DjangoJSONEncoder),
         "dj-encore (narrow encoder)": lambda: json.dumps(data, cls=DjangoJSONEncoder),
     }
     for label, fn in parts.items():
-        encoder.set_native_encode("narrow" in label)
+        encoder.set_encode_payload("narrow" in label)
         print(f"{per_value(fn, 20) * N / 1e6:9.2f}  {label}")
-    encoder.set_native_encode(True)
+    encoder.set_encode_payload(True)
 
 
 if __name__ == "__main__":

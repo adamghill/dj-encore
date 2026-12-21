@@ -1,5 +1,5 @@
 """Stock DjangoJSONEncoder vs dj-encore: output checked identical before anything is timed.
-Columns: stock, dj-encore with only the native default (ENCODE_PAYLOAD off), dj-encore.
+Columns: stock, dj-encore with only the Rust default (ENCODE_PAYLOAD off), dj-encore.
 
     just bench
 
@@ -127,11 +127,11 @@ def main():
             want = json.dumps(value, cls=DjangoJSONEncoder, **kwargs)
             assert want == fast, f"{label}: output differs"
             stock_ms = timed(value, kwargs)
-        encoder.set_native_encode(False)
+        encoder.set_encode_payload(False)
         try:
             default_ms = timed(value, kwargs)
         finally:
-            encoder.set_native_encode(True)
+            encoder.set_encode_payload(True)
         encore_ms = timed(value, kwargs)
         speedup = stock_ms / encore_ms
         if speedup < TOLERANCE and label not in KNOWN_SLOWER:

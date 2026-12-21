@@ -2,7 +2,7 @@
 `json.dumps(obj, cls=DjangoJSONEncoder)`, character for character, in a fraction of the time.
 
 Add "dj_encore" to INSTALLED_APPS: every `DjangoJSONEncoder` (JsonResponse, JSONField,
-json_script, REST libraries) gets the native encoder. Or call it explicitly:
+json_script, REST libraries) gets dj-encore's encoder. Or call it explicitly:
 
     from dj_encore import dumps, DjangoJSONEncoder
 """

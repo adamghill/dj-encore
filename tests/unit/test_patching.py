@@ -73,10 +73,10 @@ def test_bad_settings_fail_at_startup(options):
         apps.get_app_config("dj_encore").ready()
 
 
-def test_native_types_default_and_override():
-    assert conf.native_types() == conf.ALL_NATIVE_TYPES
+def test_types_default_and_override():
+    assert conf.types() == conf.ALL_TYPES
     with override_settings(DJ_ENCORE={"TYPES": ["uuid"]}):
-        assert conf.native_types() == {"uuid"}
+        assert conf.types() == {"uuid"}
 
 
 AT = dt.datetime(2026, 1, 2, 3, 4, 5, 6000, tzinfo=dt.UTC)
@@ -93,19 +93,19 @@ ONE_OF_EACH = {
 
 
 @pytest.mark.parametrize("off", ONE_OF_EACH)
-def test_each_native_type_can_be_turned_off(off):
+def test_each_type_can_be_turned_off(off):
     others = [name for name in ONE_OF_EACH if name != off]
     with override_settings(DJ_ENCORE={"TYPES": others}):
-        assert_same_as_stock(ONE_OF_EACH[off], encoded=False, native=False)
+        assert_same_as_stock(ONE_OF_EACH[off], encoded=False, rust_default=False)
         assert_same_as_stock([ONE_OF_EACH[name] for name in others], encoded=True)
 
 
-def test_native_types_off_goes_to_django():
+def test_types_off_goes_to_django():
     with override_settings(DJ_ENCORE={"TYPES": ["uuid"]}):
-        assert_same_as_stock(AT, encoded=False, native=False)
+        assert_same_as_stock(AT, encoded=False, rust_default=False)
     with override_settings(DJ_ENCORE={"ENCODE_PAYLOAD": False}):
-        assert_same_as_stock(AT, encoded=False, native=True)
-    assert_same_as_stock(AT, encoded=True, native=False)
+        assert_same_as_stock(AT, encoded=False, rust_default=True)
+    assert_same_as_stock(AT, encoded=True, rust_default=False)
 
 
 def test_bound_and_unbound_default():
@@ -116,7 +116,7 @@ def test_bound_and_unbound_default():
 
 
 class OwnDefault(DjangoJSONEncoder):
-    """A subclass calling super().default() gets the native one, as it gets Django's in stock."""
+    """A subclass calling super().default() gets the Rust one, as it gets Django's in stock."""
 
     def default(self, o):
         if isinstance(o, set):
@@ -142,7 +142,7 @@ def test_selfcheck_turns_off_a_type_that_differs(monkeypatch):
             return "different"
         return STOCK_DEFAULT(self, o)
 
-    with pytest.warns(RuntimeWarning, match="native datetime output differs"):
-        ok = selfcheck.check(conf.ALL_NATIVE_TYPES, differs)
-    assert ok == conf.ALL_NATIVE_TYPES - {"datetime"}
-    encoder.set_native_types(conf.ALL_NATIVE_TYPES)
+    with pytest.warns(RuntimeWarning, match="datetime output differs"):
+        ok = selfcheck.check(conf.ALL_TYPES, differs)
+    assert ok == conf.ALL_TYPES - {"datetime"}
+    encoder.set_types(conf.ALL_TYPES)

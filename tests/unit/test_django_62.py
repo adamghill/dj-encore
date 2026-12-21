@@ -96,11 +96,11 @@ naive_values = st.one_of(
 @contextlib.contextmanager
 def engine_rule(rule):
     """The engine set to `rule`; afterwards, back to this Django's."""
-    _encore.set_native_types(sum(conf.TYPE_BITS.values()) | rule)
+    _encore.set_types(sum(conf.TYPE_BITS.values()) | rule)
     try:
         yield
     finally:
-        encoder.set_native_types(conf.ALL_NATIVE_TYPES)
+        encoder.set_types(conf.ALL_TYPES)
 
 
 @DJANGOS
@@ -111,7 +111,7 @@ def test_probe_reads_the_rule(django_default, rule):
 @DJANGOS
 def test_every_type_passes_the_probe(django_default, rule, recwarn):
     with engine_rule(0):  # restores the mask check() leaves
-        assert selfcheck.check(conf.ALL_NATIVE_TYPES, django_default) == conf.ALL_NATIVE_TYPES
+        assert selfcheck.check(conf.ALL_TYPES, django_default) == conf.ALL_TYPES
     assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
 
 
@@ -125,7 +125,7 @@ def test_this_djangos_rule_is_on():
 
 @DJANGOS
 @given(value=naive_values)
-def test_fuzz_native_default(django_default, rule, value):
+def test_fuzz_rust_default(django_default, rule, value):
     enc = DjangoJSONEncoder()
     with engine_rule(rule):
         assert _encore.default(enc, value) == django_default(enc, value)
@@ -155,11 +155,11 @@ def test_boundaries(django_default, rule, micro):
 
 
 @DJANGOS
-def test_set_native_types_applies_the_rule(django_default, rule, monkeypatch):
+def test_set_types_applies_the_rule(django_default, rule, monkeypatch):
     """What the app runs at startup, on a Django whose default is `django_default`."""
     monkeypatch.setattr(encoder, "STOCK_DEFAULT", django_default)
     enc = DjangoJSONEncoder()
     values = [dt.datetime(2026, 1, 2, 3, 4, 5, 500, tzinfo=dt.UTC), dt.time(3, 4, 5, 500)]
     with engine_rule(0):  # restored with the real STOCK_DEFAULT once monkeypatch undoes it
-        encoder.set_native_types(conf.ALL_NATIVE_TYPES)
+        encoder.set_types(conf.ALL_TYPES)
         assert [_encore.default(enc, v) for v in values] == [django_default(enc, v) for v in values]
