@@ -35,6 +35,7 @@ classifiers = [
 Homepage = "https://github.com/adamghill/dj-encore"
 Source = "https://github.com/adamghill/dj-encore"
 Issues = "https://github.com/adamghill/dj-encore/issues"
+Changelog = "https://github.com/adamghill/dj-encore/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 bench = [
