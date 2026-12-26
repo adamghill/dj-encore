@@ -88,7 +88,7 @@ just check      # lint + type + rust + test: run before you commit
   exception, accepted by the user (2026-12-16): a payload with no Django types that the narrow
   encoder gives up on at its end pays for the attempt too (~1.5x stock; `KNOWN_SLOWER` in
   `tests/bench/bench.py`). Don't add another without the same sign-off.
-- **Per-version wheels (cp311-cp314), no abi3**: the engine uses the datetime C API and
+- **Per-version wheels (cp311-cp315), no abi3**: the engine uses the datetime C API and
   `PyUnicode_New`/`PyUnicode_DATA`. The module is `gil_used = false`: its only shared state is
   set once (`init`) or atomic (the mask, the counters). The narrow encoder runs on free-threaded
   builds too: it holds a critical section on each list and dict it reads (`narrow.rs`,

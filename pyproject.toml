@@ -28,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Rust",
 ]
 
@@ -63,7 +64,7 @@ default-groups = ["dev", "bench"]
 python-source = "python"
 module-name = "dj_encore._encore"
 features = ["pyo3/extension-module"]
-# Wheels are per Python version (cp311-cp314), not abi3: see Cargo.toml.
+# Wheels are per Python version (cp311-cp315), not abi3: see Cargo.toml.
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
