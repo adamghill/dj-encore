@@ -310,12 +310,12 @@ impl<'a, 'py> Encoder<'a, 'py> {
             return self.sequence_locked(o, false); // tuples can't change
         }
         let list = pyo3::Borrowed::from_ptr(self.py, o);
-        pyo3::sync::with_critical_section(&list, || self.sequence_locked(o, true))
+        pyo3::sync::critical_section::with_critical_section(&list, || self.sequence_locked(o, true))
     }
 
     unsafe fn dict(&mut self, o: *mut ffi::PyObject) -> bool {
         let dict = pyo3::Borrowed::from_ptr(self.py, o);
-        pyo3::sync::with_critical_section(&dict, || self.dict_locked(o))
+        pyo3::sync::critical_section::with_critical_section(&dict, || self.dict_locked(o))
     }
 
     /// The caller holds the list's critical section (a tuple needs none).

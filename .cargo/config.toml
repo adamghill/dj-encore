@@ -1,0 +1,5 @@
+# Windows only: link python3X.lib, not just the symbols pyo3-ffi declares (its default from
+# PyO3 0.29, `raw-dylib`). src/lib.rs declares two more CPython functions itself, and without
+# this they don't link.
+[env]
+PYO3_USE_RAW_DYLIB = "0"
