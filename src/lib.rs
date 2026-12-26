@@ -56,7 +56,8 @@ extern "C" {
     // like a Python function does, so `self.default` is a bound method with no Python frame.
     fn PyInstanceMethod_New(func: *mut ffi::PyObject) -> *mut ffi::PyObject;
     // Bound methods (Include/cpython/classobject.h), not wrapped by pyo3-ffi. Their type is in
-    // `State`: Windows can't link the `PyMethod_Type` static from outside pyo3-ffi.
+    // `State`: Windows can't link the `PyMethod_Type` static from outside pyo3-ffi. Both
+    // functions link there only because of .cargo/config.toml.
     fn PyMethod_Function(method: *mut ffi::PyObject) -> *mut ffi::PyObject;
 }
 
