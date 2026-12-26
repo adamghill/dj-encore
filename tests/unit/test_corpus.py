@@ -1,8 +1,10 @@
 """Named cases from docs/plan.md's output rules, each compared with stock."""
 
+import builtins
 import datetime as dt
 import decimal
 import enum
+import sys
 import uuid
 import zoneinfo
 from collections import OrderedDict
@@ -122,6 +124,8 @@ VALUES = {
     "unknown-type": object(),  # stock raises TypeError
     "tuple-key": {(1, 2): "x"},  # stock raises TypeError (or skips with skipkeys)
 }
+if sys.version_info >= (3, 15):  # not a dict subclass, but stock writes it as an object
+    VALUES["frozendict"] = builtins.frozendict(at=dt.datetime(2026, 1, 2, tzinfo=UTC))
 
 KWARGS = {
     "default": {},
@@ -147,12 +151,14 @@ RUST_DEFAULT = {
     "timedeltas",
     "decimals",
     "uuid",
+    "frozendict",
 }
 # Values the narrow encoder gives up on: Python subclasses of containers (their items()/
 # __iter__ can be user code), unsupported keys, and anything whose default() is user code
 GIVES_UP = {
     "dict-subclass",
     "ordered",
+    "frozendict",
     "datetime-subclass",
     "python-tzinfo",
     "time-no-offset",
