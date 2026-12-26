@@ -14,7 +14,7 @@ decisions are recorded as ADRs in [adr/](adr/README.md). Name: **dj-encore** (a 
 | Patch scope | Global patch of `DjangoJSONEncoder.default` (phase 1; phase 2 would patch `encode`), with settings to turn parts off: `ENABLED` (nothing patched), `PATCH` (explicit API only), `TYPES` (types the engine formats; the rest go through `default()`). |
 | Plain `json.dumps` (stdlib encoder) | Later, behind its own switch. |
 | `json.dump` to streams | Later; left alone in v1. |
-| Wheels | Per Python version (cp311-cp314), no abi3: the engine needs the string and datetime C API. |
+| Wheels | Per Python version (cp311-cp315), no abi3: the engine needs the string and datetime C API. |
 | Free-threaded builds | Native, both paths (`gil_used = false`): the narrow encoder holds a critical section on each list and dict it reads ([ADR 0008](adr/0008-free-threaded-runs-native.md)). |
 
 ## Phases
@@ -366,7 +366,7 @@ As in `docs/conventions.md`, comparing with stock, never with hand-written strin
 - **Django's suite** (`just test-django-suite`, all series before release): `serializers`,
   `model_fields`, `forms_tests`, `view_tests`, `httpwrappers`, `utils_tests`, `postgres_tests`,
   then the full run.
-- **Both Pythons' behaviours:** the matrix runs 3.11–3.14, and the probe table has a test per
+- **Both Pythons' behaviours:** the matrix runs 3.11–3.15, and the probe table has a test per
   version that asserts which variant was picked.
 - **Benchmarks** (`just bench`): the 10,000-row case above, the 3-key dict, string-heavy
   non-ASCII payloads with both `ensure_ascii` values, `indent=2`, `sort_keys`, a deep tree; each

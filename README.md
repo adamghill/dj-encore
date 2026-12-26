@@ -116,7 +116,7 @@ end: that can take ~1.5x stock.
 - **The gain depends on how many datetimes, `Decimal`s, UUIDs, etc. a response holds.** On a
   one-object response or a short page it is tens of microseconds. It counts on lists, exports
   and bulk `JSONField` writes.
-- **It's a compiled extension.** Wheels are built for CPython 3.11-3.14 on Linux (glibc), macOS
+- **It's a compiled extension.** Wheels are built for CPython 3.11-3.15 on Linux (glibc), macOS
   and Windows. Elsewhere, including free-threaded 3.14t, pip builds it from source, which needs a
   Rust toolchain.
 - **It depends on CPython's and Django's internals** (`AGENTS.md` lists them). A release that
