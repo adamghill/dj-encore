@@ -11,8 +11,10 @@ case, so it shows what the encoder's share of a request is worth, not the encode
 (`just bench` measures that).
 """
 
+import contextlib
 import datetime as dt
 import decimal
+import gc
 import statistics
 import sys
 import time
@@ -164,21 +166,30 @@ CASES = {  # label: fn returning the output to compare with stock's, or (fn, che
 }
 
 
-def timed(fn, budget=0.5):
-    """Median ms per call over batches of ~20 ms, after a warm-up."""
-    for _ in range(3):
-        fn()
+def timed_pair(fn, budget=1.0):
+    """Median ms per call, (stock, dj-encore), over batches of ~20 ms after a warm-up. The two
+    alternate, and swap which goes first, so drift and order don't count for either."""
+    # Each switch gives DjangoJSONEncoder a new type version, and CPython 3.13+ stops caching a
+    # type's lookups after 1,000: ~50 a case, so ~600 in all. Mind that if the budget grows.
+    sides = (stock, contextlib.nullcontext)
+    for side in sides:
+        with side():
+            for _ in range(3):
+                fn()
     start = time.perf_counter()
     fn()
     one = time.perf_counter() - start
     number = max(1, int(0.02 / max(one, 1e-9)))
-    times = []
-    for _ in range(max(7, int(budget / max(one * number, 1e-9)))):
-        start = time.perf_counter()
-        for _ in range(number):
-            fn()
-        times.append((time.perf_counter() - start) / number)
-    return statistics.median(times) * 1000
+    times = ([], [])
+    for i in range(max(8, int(budget / 2 / max(one * number, 1e-9)))):
+        for side in (0, 1) if i % 2 == 0 else (1, 0):
+            with sides[side]():
+                gc.collect()  # else a periodic collection can land on one side's turns
+                start = time.perf_counter()
+                for _ in range(number):
+                    fn()
+                times[side].append((time.perf_counter() - start) / number)
+    return tuple(statistics.median(t) * 1000 for t in times)
 
 
 def main():
@@ -192,8 +203,7 @@ def main():
         fast = check()
         with stock():
             assert check() == fast, f"{label}: output differs"
-            stock_ms = timed(fn)
-        encore_ms = timed(fn)
+        stock_ms, encore_ms = timed_pair(fn)
         print(
             f"{label:44}{stock_ms:>11.3f}{encore_ms:>11.3f}{stock_ms - encore_ms:>10.3f}"
             f"{stock_ms / encore_ms:>8.2f}x"
