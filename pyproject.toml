@@ -52,6 +52,7 @@ dev = [
     "ty",
     "nox",
     "pytest",
+    "pytest-cov",
     "hypothesis>=6.100",
     "tzdata",
 ]
@@ -69,6 +70,16 @@ features = ["pyo3/extension-module"]
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
 pythonpath = ["tests", "tests/unit"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+# No fail_under: coverage finds untested code, it isn't a target.
+show_missing = true
+skip_covered = true
+skip_empty = true
+sort = "cover"
 
 [tool.ruff]
 src = ["python", "tests", "tests/unit"]
