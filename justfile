@@ -15,6 +15,10 @@ sync:
 test *ARGS:
     .venv/bin/python -m pytest tests/unit {{ ARGS }}
 
+# The lines and branches the tests miss: test them, delete them, or leave them on purpose
+coverage *ARGS:
+    .venv/bin/python -m pytest tests/unit --cov=dj_encore {{ ARGS }}
+
 # Run the fuzz tests with HYPOTHESIS_PROFILE=thorough
 fuzz *ARGS:
     HYPOTHESIS_PROFILE=thorough .venv/bin/python -m pytest tests/unit -k fuzz {{ ARGS }}
