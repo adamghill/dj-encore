@@ -21,7 +21,7 @@ A mention of another ADR links to its file, e.g. [0004](0004-exact-types-else-dj
 | 0004 | [Native formatting for exact types only; everything else gets Django's `default`, called once](0004-exact-types-else-djangos-default.md) | Accepted |
 | 0005 | [Check each type against this Django at startup, instead of matching version numbers](0005-startup-probe-per-type.md) | Accepted |
 | 0006 | [A PyO3 builtin, bound as a method with `PyInstanceMethod_New`](0006-pyo3-builtin-as-instancemethod.md) | Accepted |
-| 0007 | [Per-version wheels (cp311–cp314), not abi3](0007-per-version-wheels.md) | Accepted |
+| 0007 | [Per-version wheels (cp311–cp315), not abi3](0007-per-version-wheels.md) | Accepted |
 | 0008 | [Free-threaded builds run the native path](0008-free-threaded-runs-native.md) | Accepted |
 | 0009 | [Benchmark against the other JSON libraries, and say which match stock](0009-benchmark-against-other-libraries.md) | Accepted |
 | 0010 | [A full encoder identical to stock's (phase 2)](0010-full-encoder-deferred.md) | Deferred |
