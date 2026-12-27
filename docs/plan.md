@@ -334,7 +334,7 @@ stock's type and message, and on 3.14 the same notes are added with `exc.add_not
 
 Copy dj-mint's setup: maturin, `python-source = "python"`, PyO3, `lto = "fat"`,
 `codegen-units = 1`, the `release.yml` per-platform wheel jobs. One change: **per-version wheels
-(cp311–cp314), not abi3.** The fast path needs `PyUnicode_KIND/DATA` (read strings without
+(cp311–cp315), not abi3.** The fast path needs `PyUnicode_KIND/DATA` (read strings without
 creating and caching a UTF-8 copy on the `str`, which `sys.getsizeof` would show), the datetime C
 API (`PyDateTime_GET_YEAR` etc.; abi3 would mean `getattr` per field) and `tp_name` for the key
 error. That is 4x the wheels. Keep an abi3 build that passes the tests as the sdist/fallback
