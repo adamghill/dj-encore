@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0
+
 First release: Django's `DjangoJSONEncoder` in Rust, with the same output and errors as stock
 Django.
 
