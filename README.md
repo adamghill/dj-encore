@@ -2,7 +2,7 @@
 <p align="center"><em>A Rusty `DjangoJSONEncoder`.</em></p>
 <p align="center"><a href="https://pypi.org/project/dj-encore/"><img alt="PyPI" src="https://img.shields.io/pypi/v/dj-encore"></a></p>
 
-**Status: pre-alpha.** Payloads with dicts, lists, strings, numbers,
+**Status: alpha.** Payloads with dicts, lists, strings, numbers,
 booleans, `None` and Django's `datetime`/`date`/`time`/`timedelta`/`Decimal`/`UUID` values
 are encoded entirely in Rust. Anything else (a lazy string, a dict subclass, a custom object)
 runs CPython's encoder, with Django's types formatted in Rust.
@@ -123,7 +123,7 @@ end: that can take ~1.5x stock.
   changes one is caught by the startup checks, which hand the affected type, or the whole
   payload, back to stock, with a warning. The output stays right, but the speed goes until
   dj-encore is updated.
-- **It's pre-alpha.**
+- **It's alpha.**
 
 ### Or switch to orjson or msgspec
 
