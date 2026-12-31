@@ -26,6 +26,17 @@ A mention of another ADR links to its file, e.g. [0004](0004-exact-types-else-dj
 | 0009 | [Benchmark against the other JSON libraries, and say which match stock](0009-benchmark-against-other-libraries.md) | Accepted |
 | 0010 | [A full encoder identical to stock's (phase 2)](0010-full-encoder-deferred.md) | Deferred |
 | 0011 | [A narrow encoder for exact builtins, restarting on stock before any user code runs](0011-narrow-encoder-restart-on-stock.md) | Accepted |
-| 0012 | [Plain `json.dumps` and `json.dump` to streams: not patched](0012-stdlib-dumps-and-streams-later.md) | Deferred (plain `json.dumps`); Proposed (the serializers) |
+| 0012 | [Plain `json.dumps` and `json.dump` to streams: not patched](0012-stdlib-dumps-and-streams-later.md) | Deferred |
 | 0013 | [No minify mode: compact output is a stock option, per response](0013-no-output-changing-mode.md) | Rejected (a dj-encore setting) |
 | 0014 | [No `dumps_rows`: encoding row tuples without building dicts](0014-no-dumps-rows.md) | Rejected |
+| 0015 | [Faster floats, strings and serializers: measured, not built](0015-small-gains-deferred.md) | Deferred |
+| 0016 | [Escape `json_script` without `str.translate`](0016-json-script-without-translate.md) | Proposed |
+| 0017 | [Accept `OrderedDict`, `ReturnDict` and `ReturnList` in the narrow encoder](0017-plain-container-subclasses.md) | Proposed |
+| 0018 | [`sort_keys=True` in the narrow encoder](0018-sort-keys-in-rust.md) | Proposed |
+| 0019 | [`indent=` in the narrow encoder](0019-indent-in-rust.md) | Proposed |
+| 0020 | [Escape non-ASCII text in bulk](0020-bulk-non-ascii-escaping.md) | Proposed |
+| 0021 | [No `memcpy` calls for tiny copies](0021-no-memcpy-for-tiny-copies.md) | Proposed |
+| 0022 | [Format UUIDs a byte at a time](0022-uuid-hex-by-bytes.md) | Proposed |
+| 0023 | [Cache escaped dict keys between rows](0023-cache-escaped-keys.md) | Proposed |
+| 0024 | [Write straight into the result `str`](0024-write-into-the-result-str.md) | Proposed |
+| 0025 | [Cheaper small calls](0025-cheaper-small-calls.md) | Proposed |

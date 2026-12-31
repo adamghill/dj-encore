@@ -1,7 +1,7 @@
 # 0012. Plain `json.dumps` and `json.dump` to streams: not patched
 
-Status: Deferred · 2026-12-16 · researched 2026-12-21: Proposed for Django's serializers,
-Deferred for plain `json.dumps` · relates to [0011](0011-narrow-encoder-restart-on-stock.md),
+Status: Deferred · 2026-12-16 · researched 2026-12-21; the serializers' hook was prototyped and
+Deferred on 2026-12-30 ([0015](0015-small-gains-deferred.md)) · relates to [0011](0011-narrow-encoder-restart-on-stock.md),
 [0013](0013-no-output-changing-mode.md) · scripts: `docs/research/stdlib.py`,
 `docs/research/stdlib_serialize.py`
 

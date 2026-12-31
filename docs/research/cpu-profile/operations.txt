@@ -1,0 +1,217 @@
+raw/w1_rows.pcs samples 30118
+ 17.34% KEY str                                rust code 7.3; memcpy call 4.6; PyUnicode_DATA/KIND call 2.9; Vec push/extend/capacity (inline) 2.1; type check / struct read (inline) 0.3
+ 11.61% fmt datetime: digits                   rust code 9.7; memcpy call 1.0; type check / struct read (inline) 0.9
+ 10.00% fmt Decimal: str()                     alloc/free/dealloc 4.6; _mpd_to_string 1.0; word_to_string 0.9; PyObject_Str 0.9; dec_str 0.8; memcpy call 0.5; PyContextVar_Get 0.4; mpd_word_digits 0.3
+  7.19% SEPARATORS                             memcpy call 5.1; Vec push/extend/capacity (inline) 2.1
+  6.93% fmt: temp str free                     alloc/free/dealloc 5.8; refcount (inline) 0.8; Py_Dealloc 0.4
+  6.87% value(): type-check chain, prologue    rust code 3.3; PyType_IsSubtype 1.8; type check / struct read (inline) 1.7
+  6.80% fmt: temp str creation                 memcpy call 3.2; alloc/free/dealloc 2.9; PyUnicode_DATA/KIND call 0.6
+  6.73% PyDict_Next                            PyDict_Next 6.2; rust code 0.5
+  6.26% VALUE str                              rust code 4.1; memcpy call 0.8; Vec push/extend/capacity (inline) 0.7; PyUnicode_DATA/KIND call 0.5
+  5.99% fmt: copy temp str to out              memcpy call 2.7; Vec push/extend/capacity (inline) 1.9; PyUnicode_DATA/KIND call 1.1
+  4.05% VALUE int                              memcpy call 1.2; itoa 0.9; rust code 0.8; Vec push/extend/capacity (inline) 0.7; PyLong_AsLongLongAndOverflow 0.6
+  2.87% container item refcount/bind           refcount (inline) 1.9; rust code 1.0
+  2.34% size (re)checks                        PyDict_Size 2.0; rust code 0.3
+  1.61% fmt: dispatch/other                    rust code 1.6
+  1.53% container loop/call/brackets           rust code 1.4
+  1.03% final PyUnicode + copy                 memcpy call 1.0
+  0.38% OUTSIDE RUST (python/json)
+by leaf kind: rust code 30.8; memcpy call 19.9; alloc/free/dealloc 13.4; Vec push/extend/capacity (inline) 7.5; PyDict_Next 6.2; PyUnicode_DATA/KIND call 5.1; type check / struct read (inline) 3.6; refcount (inline) 2.7; PyDict_Size 2.0; PyType_IsSubtype 1.8; _mpd_to_string 1.0; word_to_string 0.9; PyObject_Str 0.9; itoa 0.9; dec_str 0.8; PyLong_AsLongLongAndOverflow 0.6
+
+raw/w2_export.pcs samples 30052
+ 24.32% KEY str                                rust code 10.4; memcpy call 7.3; PyUnicode_DATA/KIND call 3.6; Vec push/extend/capacity (inline) 2.7
+ 15.88% VALUE str                              rust code 8.2; memcpy call 4.3; PyUnicode_DATA/KIND call 1.6; Vec push/extend/capacity (inline) 1.5; type check / struct read (inline) 0.3
+  9.22% fmt datetime: digits                   rust code 7.6; type check / struct read (inline) 0.9; memcpy call 0.8
+  8.92% SEPARATORS                             memcpy call 6.3; Vec push/extend/capacity (inline) 2.5
+  6.57% PyDict_Next                            PyDict_Next 6.0; rust code 0.5
+  6.11% fmt: temp str creation                 memcpy call 2.9; alloc/free/dealloc 2.6; PyUnicode_DATA/KIND call 0.5
+  6.10% value(): type-check chain, prologue    rust code 3.5; PyType_IsSubtype 1.3; type check / struct read (inline) 1.3
+  5.45% VALUE int                              memcpy call 1.5; itoa 1.2; rust code 1.1; Vec push/extend/capacity (inline) 0.9; PyLong_AsLongLongAndOverflow 0.8
+  3.84% fmt: temp str free                     alloc/free/dealloc 3.2; refcount (inline) 0.5
+  3.37% fmt: copy temp str to out              memcpy call 1.6; Vec push/extend/capacity (inline) 1.0; PyUnicode_DATA/KIND call 0.7
+  3.32% container item refcount/bind           refcount (inline) 2.4; rust code 1.0
+  2.78% size (re)checks                        PyDict_Size 2.0; rust code 0.7
+  1.63% final PyUnicode + copy                 memcpy call 1.6
+  1.08% container loop/call/brackets           rust code 0.9
+  0.91% fmt: dispatch/other                    rust code 0.9
+  0.36% OUTSIDE RUST (python/json)
+by leaf kind: rust code 35.0; memcpy call 26.3; Vec push/extend/capacity (inline) 8.7; PyUnicode_DATA/KIND call 6.3; PyDict_Next 6.0; alloc/free/dealloc 5.9; refcount (inline) 3.0; type check / struct read (inline) 2.8; PyDict_Size 2.0; PyType_IsSubtype 1.3; itoa 1.2; PyLong_AsLongLongAndOverflow 0.8; Py_Dealloc 0.2; mach_absolute_time 0.0; _PyEvalFramePushAndInit 0.0; _PyFunction_Vectorcall 0.0
+
+raw/w3_plain.pcs samples 30657
+ 51.45% VALUE float                            _Py_dg_dtoa 18.3; alloc/free/dealloc 10.5; memcpy call 4.2; rust code 3.0; PyOS_double_to_string 2.9; lshift 2.6; _platform_strncpy 2.6; _platform_memset 1.5; float_repr 1.4; PyUnicode_DATA/KIND call 1.3; pow5mult 0.6; _platform_strlen 0.5; refcount (inline) 0.3; Vec push/extend/capacity (inline) 0.3; Py_Dealloc 0.3
+ 13.69% KEY str                                rust code 5.0; memcpy call 3.8; PyUnicode_DATA/KIND call 2.8; Vec push/extend/capacity (inline) 1.8; type check / struct read (inline) 0.4
+  7.69% SEPARATORS                             memcpy call 5.5; Vec push/extend/capacity (inline) 2.1
+  6.47% value(): type-check chain, prologue    rust code 3.0; Vec push/extend/capacity (inline) 1.8; type check / struct read (inline) 0.8; PyType_IsSubtype 0.8
+  4.87% VALUE str                              rust code 2.4; memcpy call 1.1; PyUnicode_DATA/KIND call 0.7; Vec push/extend/capacity (inline) 0.4; type check / struct read (inline) 0.3
+  4.46% PyDict_Next                            PyDict_Next 4.1; rust code 0.4
+  3.04% VALUE int                              memcpy call 0.9; itoa 0.7; rust code 0.6; PyLong_AsLongLongAndOverflow 0.5; Vec push/extend/capacity (inline) 0.4
+  2.49% container item refcount/bind           refcount (inline) 1.5; rust code 1.0
+  2.44% size (re)checks                        PyDict_Size 1.7; rust code 0.6
+  2.14% container loop/call/brackets           rust code 1.7; Vec push/extend/capacity (inline) 0.4
+  0.68% final PyUnicode + copy                 memcpy call 0.6
+  0.41% OUTSIDE RUST (python/json)
+by leaf kind: _Py_dg_dtoa 18.3; rust code 17.9; memcpy call 16.0; alloc/free/dealloc 10.7; Vec push/extend/capacity (inline) 7.2; PyUnicode_DATA/KIND call 4.7; PyDict_Next 4.1; PyOS_double_to_string 2.9; lshift 2.6; _platform_strncpy 2.6; refcount (inline) 1.8; type check / struct read (inline) 1.8; PyDict_Size 1.7; _platform_memset 1.5; float_repr 1.4; PyType_IsSubtype 0.8
+
+raw/w4_small.pcs samples 30662
+ 76.88% OUTSIDE RUST (python/json)             _tlv_get_addr 14.6; _PyEvalFramePushAndInit 7.1; _TAIL_CALL_BUILD_MAP 3.8; setitem_take2_lock_held 3.7; _PyStack_UnpackDict 2.8; PyDict_GetItemRef 2.7; _TAIL_CALL_RETURN_VALUE 2.3; _TAIL_CALL_LOAD_FAST_BORROW 2.1; dict_dealloc 2.0; PyMapping_GetOptionalItem 2.0; PyObject_GenericGetAttr 1.7; _TAIL_CALL_STORE_ATTR_INSTANCE_VALUE 1.7; _platform_memset 1.6; _PyFunction_Vectorcall 1.6; _TAIL_CALL_LOAD_CONST_IMMORTAL 1.5; _TAIL_CALL_LOAD_GLOBAL_MODULE 1.4; _TAIL_CALL_POP_JUMP_IF_FALSE 1.3; _TAIL_CALL_IS_OP 1.2; _TAIL_CALL_CALL_FUNCTION_EX 1.2; _PyObject_Free 1.1; tuple_dealloc 1.0; _PyObject_Call_Prepend 0.9; _PyObject_Malloc 0.9; _TAIL_CALL_LOAD_ATTR 0.9; _TAIL_CALL_LOAD_ATTR_INSTANCE_VALUE 0.8; _TAIL_CALL_LOAD_ATTR_MODULE 0.8; _TAIL_CALL_LOAD_FAST_BORROW_LOAD_FAST_BORROW 0.8; _platform_memmove 0.7; _TAIL_CALL_LOAD_NAME 0.7; _TAIL_CALL_DICT_MERGE 0.6; _TAIL_CALL_CALL_BUILTIN_FAST_WITH_KEYWORDS 0.6; subtype_dealloc 0.6; PyType_GenericAlloc 0.5; _TAIL_CALL_TO_BOOL_BOOL 0.5; _TAIL_CALL_LOAD_ATTR_NONDESCRIPTOR_WITH_VALUES 0.5; _TAIL_CALL_CALL_PY_EXACT_ARGS 0.5; PyDict_SetItem 0.5; make_dict_from_instance_attributes 0.4; _TAIL_CALL_POP_JUMP_IF_NOT_NONE 0.4; _TAIL_CALL_CONTAINS_OP_DICT 0.4; detach_dict_from_object 0.4; PyMethod_New 0.3; _TAIL_CALL_POP_JUMP_IF_NONE 0.3; PyDict_Contains 0.3; __bzero 0.3
+  5.87% encode() entry/exit                    alloc/free/dealloc 2.8; mach_absolute_time 1.6; rust code 0.7; PyUnicode_DATA/KIND call 0.4
+  2.34% KEY str                                rust code 0.8; memcpy call 0.6; PyUnicode_DATA/KIND call 0.5; Vec push/extend/capacity (inline) 0.3
+  2.06% fmt datetime: digits                   rust code 1.7
+  2.03% fmt: temp str creation                 memcpy call 1.3; alloc/free/dealloc 0.6
+  1.42% value(): type-check chain, prologue    rust code 0.8; PyType_IsSubtype 0.3; type check / struct read (inline) 0.3
+  1.33% other rust/pyo3 glue                   arargsNtB6_13NoVarkeywordsECsc9XIWhJfCDZ_7__encore 0.4
+  1.18% final PyUnicode + copy                 alloc/free/dealloc 0.5; memcpy call 0.5
+  1.09% SEPARATORS                             memcpy call 0.7; Vec push/extend/capacity (inline) 0.4
+  1.05% size (re)checks                        PyDict_Size 0.9
+  0.93% PyDict_Next                            PyDict_Next 0.7
+  0.85% fmt: temp str free                     alloc/free/dealloc 0.7
+  0.75% VALUE str                              rust code 0.3
+  0.63% fmt: copy temp str to out
+  0.54% VALUE int
+  0.41% container item refcount/bind
+  0.36% container loop/call/brackets           rust code 0.3
+by leaf kind: _tlv_get_addr 14.6; _PyEvalFramePushAndInit 7.1; rust code 5.4; alloc/free/dealloc 4.7; memcpy call 4.1; _TAIL_CALL_BUILD_MAP 3.8; setitem_take2_lock_held 3.7; _PyStack_UnpackDict 2.8; PyDict_GetItemRef 2.7; _TAIL_CALL_RETURN_VALUE 2.3; _TAIL_CALL_LOAD_FAST_BORROW 2.1; dict_dealloc 2.0; PyMapping_GetOptionalItem 2.0; PyObject_GenericGetAttr 1.7; _TAIL_CALL_STORE_ATTR_INSTANCE_VALUE 1.7; _platform_memset 1.6
+
+raw/w5_nonascii.pcs samples 29936
+ 95.78% VALUE str                              rust code 80.3; Vec push/extend/capacity (inline) 14.6; memcpy call 0.3
+  2.40% final PyUnicode + copy                 memcpy call 2.3
+  0.63% OUTSIDE RUST (python/json)
+  0.42% value(): type-check chain, prologue    rust code 0.4
+  0.40% SEPARATORS                             memcpy call 0.3
+by leaf kind: rust code 80.8; Vec push/extend/capacity (inline) 14.6; memcpy call 3.0; PyUnicode_DATA/KIND call 0.3; alloc/free/dealloc 0.3; type check / struct read (inline) 0.1; mach_absolute_time 0.1; refcount (inline) 0.1; _PyEvalFramePushAndInit 0.1; subtype_dealloc 0.0; setitem_take2_lock_held 0.0; dict_dealloc 0.0; _tlv_get_addr 0.0; _TAIL_CALL_LOAD_GLOBAL_MODULE 0.0; _TAIL_CALL_LOAD_FAST_BORROW 0.0; PyDict_GetItemRef 0.0
+
+raw/w5b_latin1.pcs samples 30705
+ 96.82% VALUE str                              rust code 64.5; memcpy call 21.1; Vec push/extend/capacity (inline) 10.5; PyUnicode_DATA/KIND call 0.3
+  1.58% final PyUnicode + copy                 memcpy call 1.5
+  0.62% OUTSIDE RUST (python/json)
+  0.33% value(): type-check chain, prologue
+by leaf kind: rust code 64.9; memcpy call 22.9; Vec push/extend/capacity (inline) 10.6; PyUnicode_DATA/KIND call 0.3; alloc/free/dealloc 0.2; type check / struct read (inline) 0.2; mach_absolute_time 0.1; refcount (inline) 0.1; _tlv_get_addr 0.0; _PyEvalFramePushAndInit 0.0; PyMapping_GetOptionalItem 0.0; subtype_dealloc 0.0; _TAIL_CALL_LOAD_GLOBAL_MODULE 0.0; setitem_take2_lock_held 0.0; dict_dealloc 0.0; _TAIL_CALL_STORE_FAST 0.0
+
+raw/w6_mixed.pcs samples 30499
+ 15.98% fmt: temp str creation                 alloc/free/dealloc 8.5; memcpy call 6.0; PyUnicode_DATA/KIND call 1.2
+ 10.94% KEY str                                rust code 3.8; memcpy call 3.0; PyUnicode_DATA/KIND call 2.4; Vec push/extend/capacity (inline) 1.6
+  8.74% fmt UUID: digits                       rust code 8.6
+  7.92% fmt: temp str free                     alloc/free/dealloc 6.6; refcount (inline) 0.9; Py_Dealloc 0.4
+  7.02% fmt: copy temp str to out              memcpy call 3.4; Vec push/extend/capacity (inline) 1.8; PyUnicode_DATA/KIND call 1.3; type check / struct read (inline) 0.4
+  6.85% value(): type-check chain, prologue    rust code 3.0; PyType_IsSubtype 1.9; type check / struct read (inline) 1.8
+  6.17% SEPARATORS                             memcpy call 4.4; Vec push/extend/capacity (inline) 1.8
+  5.24% fmt datetime: digits                   rust code 4.4; memcpy call 0.4
+  4.53% ZoneInfo utcoffset call                alloc/free/dealloc 1.2; find_ttinfo 1.0; PyObject_VectorcallMethod 0.7; _PyObject_GetMethodStackRef 0.4; get_local_timestamp 0.4; zoneinfo_ZoneInfo_utcoffset 0.3
+  4.39% fmt timedelta: digits                  rust code 3.5; memcpy call 0.9
+  3.94% fmt UUID: getattr int + u128           rust code 0.9; PyLong_Export 0.6; PyLong_FreeExport 0.5; PyObject_GenericGetAttr 0.5; member_get 0.4; alloc/free/dealloc 0.3
+  3.24% PyDict_Next                            PyDict_Next 2.8; rust code 0.4
+  2.48% fmt: dispatch/other                    rust code 2.4
+  2.29% container item refcount/bind           refcount (inline) 1.5; rust code 0.8
+  2.03% VALUE str                              rust code 1.0; memcpy call 0.5; PyUnicode_DATA/KIND call 0.3
+  1.87% size (re)checks                        PyDict_Size 1.3; rust code 0.5
+  1.56% VALUE int                              memcpy call 0.4; itoa 0.4; rust code 0.4
+  1.27% fmt time: digits                       rust code 1.0
+  1.20% fmt date: digits                       rust code 1.1
+  1.00% container loop/call/brackets           rust code 0.9
+  0.94% final PyUnicode + copy                 memcpy call 0.9
+by leaf kind: rust code 33.1; memcpy call 19.9; alloc/free/dealloc 16.7; Vec push/extend/capacity (inline) 5.6; PyUnicode_DATA/KIND call 5.2; type check / struct read (inline) 3.2; refcount (inline) 3.0; PyDict_Next 2.8; PyType_IsSubtype 1.9; PyDict_Size 1.3; find_ttinfo 1.0; PyObject_VectorcallMethod 0.7; PyLong_Export 0.6; PyLong_FreeExport 0.5; PyObject_GenericGetAttr 0.5; _PyObject_GetMethodStackRef 0.4
+
+raw/w7_ints.pcs samples 30675
+ 29.92% VALUE int                              memcpy call 9.0; itoa 7.8; rust code 4.9; PyLong_AsLongLongAndOverflow 4.6; Vec push/extend/capacity (inline) 3.6
+ 23.25% KEY str                                rust code 7.3; PyUnicode_DATA/KIND call 6.0; memcpy call 5.8; Vec push/extend/capacity (inline) 3.5; type check / struct read (inline) 0.7
+ 16.57% SEPARATORS                             memcpy call 12.5; Vec push/extend/capacity (inline) 4.0
+  8.26% PyDict_Next                            PyDict_Next 7.8; rust code 0.5
+  7.65% value(): type-check chain, prologue    rust code 6.2; PyType_IsSubtype 0.7; type check / struct read (inline) 0.7
+  5.27% container item refcount/bind           refcount (inline) 3.4; rust code 1.9
+  4.18% size (re)checks                        PyDict_Size 3.7; rust code 0.3
+  3.18% container loop/call/brackets           rust code 2.8; Vec push/extend/capacity (inline) 0.4
+  1.01% final PyUnicode + copy                 memcpy call 0.9
+  0.49% OUTSIDE RUST (python/json)
+by leaf kind: memcpy call 28.2; rust code 24.0; Vec push/extend/capacity (inline) 11.5; itoa 7.8; PyDict_Next 7.8; PyUnicode_DATA/KIND call 6.0; PyLong_AsLongLongAndOverflow 4.6; PyDict_Size 3.7; refcount (inline) 3.4; type check / struct read (inline) 1.5; PyType_IsSubtype 0.7; alloc/free/dealloc 0.2; mach_absolute_time 0.1; _TAIL_CALL_LOAD_FAST_BORROW 0.0; dict_dealloc 0.0; _PyEvalFramePushAndInit 0.0
+
+raw/w8a_indent.pcs samples 30721
+ 84.65% OUTSIDE RUST (python/json)             py_encode_basestring_ascii 19.4; _tlv_get_addr 14.4; encoder_listencode_obj 6.6; _PyUnicodeWriter_WriteStr 6.5; PyDict_Contains 6.2; _platform_memmove 5.1; PyDict_SetItem 3.1; PyDict_DelItem 2.9; encoder_encode_key_value 2.7; _PyObject_Free 2.3; long_to_decimal_string_internal 1.7; _PyObject_Malloc 1.7; delitem_common 1.3; _Py_Dealloc 1.2; DYLD-STUB$$memcpy 1.2; long_hash 1.1; PyUnicodeWriter_WriteStr 0.9; dictresize 0.8; method_vectorcall 0.7; PyObject_CallOneArg 0.7; unicode_dealloc 0.6; PyLong_FromVoidPtr 0.6; PyObject_Free 0.5; pthread_self 0.4
+  4.61% other rust/pyo3 glue                   memcpy call 1.2; _RNvCsc9XIWhJfCDZ_7__encore20___pyfunction_default 0.9; arargsNtB6_13NoVarkeywordsECsc9XIWhJfCDZ_7__encore 0.8; alloc/free/dealloc 0.6; _RNvCsc9XIWhJfCDZ_7__encore11format_type 0.5; _8pyo3_ffi6object8PyObjectECsc9XIWhJfCDZ_7__encore 0.4
+  4.12% fmt datetime: digits                   rust code 3.3; type check / struct read (inline) 0.5; memcpy call 0.4
+  3.76% fmt Decimal: str()                     alloc/free/dealloc 1.8; PyObject_Str 0.4; word_to_string 0.4; _mpd_to_string 0.3; dec_str 0.3
+  2.78% fmt: temp str creation                 memcpy call 1.3; alloc/free/dealloc 1.1
+by leaf kind: py_encode_basestring_ascii 19.4; _tlv_get_addr 14.4; encoder_listencode_obj 6.6; _PyUnicodeWriter_WriteStr 6.5; PyDict_Contains 6.2; _platform_memmove 5.1; alloc/free/dealloc 3.4; rust code 3.4; PyDict_SetItem 3.1; memcpy call 3.0; PyDict_DelItem 2.9; encoder_encode_key_value 2.7; _PyObject_Free 2.3; long_to_decimal_string_internal 1.7; _PyObject_Malloc 1.7; delitem_common 1.3
+
+raw/w8b_sort.pcs samples 30661
+ 87.58% OUTSIDE RUST (python/json)             _tlv_get_addr 15.9; py_encode_basestring_ascii 15.3; PyDict_Contains 5.2; encoder_listencode_obj 5.0; _PyUnicodeWriter_WriteStr 4.7; list_sort_impl 3.3; _platform_memmove 3.1; unsafe_tuple_compare 2.9; PyDict_SetItem 2.4; PyDict_DelItem 2.2; _PyObject_Free 2.0; encoder_encode_key_value 1.9; PyUnicode_RichCompare 1.6; _PyObject_Malloc 1.5; unsafe_latin_compare 1.4; tuple_dealloc 1.3; long_to_decimal_string_internal 1.3; PyTuple_New 1.1; do_richcompare 1.1; PyDict_Items 1.1; _Py_Dealloc 1.1; _platform_memcmp 0.9; _PyDict_Next 0.9; long_hash 0.9; delitem_common 0.9; DYLD-STUB$$memcpy 0.8; _platform_memset 0.6; unicode_dealloc 0.6; PyUnicodeWriter_WriteStr 0.6; PyObject_CallOneArg 0.6; dictresize 0.6; list_dealloc 0.5; method_vectorcall 0.5; DYLD-STUB$$memcmp 0.4; PyLong_FromVoidPtr 0.4
+  3.75% other rust/pyo3 glue                   _RNvCsc9XIWhJfCDZ_7__encore20___pyfunction_default 0.9; memcpy call 0.8; arargsNtB6_13NoVarkeywordsECsc9XIWhJfCDZ_7__encore 0.7; alloc/free/dealloc 0.5; _8pyo3_ffi6object8PyObjectECsc9XIWhJfCDZ_7__encore 0.4
+  3.30% fmt datetime: digits                   rust code 2.7; type check / struct read (inline) 0.3
+  3.06% fmt Decimal: str()                     alloc/free/dealloc 1.2; word_to_string 0.3; _mpd_to_string 0.3; dec_str 0.3
+  2.26% fmt: temp str creation                 memcpy call 1.2; alloc/free/dealloc 0.9
+by leaf kind: _tlv_get_addr 15.9; py_encode_basestring_ascii 15.3; PyDict_Contains 5.2; encoder_listencode_obj 5.0; _PyUnicodeWriter_WriteStr 4.7; list_sort_impl 3.3; _platform_memmove 3.1; unsafe_tuple_compare 2.9; rust code 2.8; alloc/free/dealloc 2.6; memcpy call 2.5; PyDict_SetItem 2.4; PyDict_DelItem 2.2; _PyObject_Free 2.0; encoder_encode_key_value 1.9; PyUnicode_RichCompare 1.6
+
+raw/w8c_give1.pcs samples 30657
+ 90.97% OUTSIDE RUST (python/json)             py_encode_basestring_ascii 26.8; _tlv_get_addr 13.3; _PyUnicodeWriter_WriteStr 7.7; encoder_listencode_obj 6.5; PyDict_Contains 6.3; _platform_memmove 5.0; encoder_encode_key_value 3.3; _PyObject_Free 2.7; long_to_decimal_string_internal 2.5; _PyObject_Malloc 2.1; PyDict_SetItem 2.1; PyDict_DelItem 1.7; DYLD-STUB$$memcpy 1.3; dictresize 1.2; _Py_Dealloc 1.1; PyUnicodeWriter_WriteStr 1.1; long_hash 0.8; delitem_common 0.8; unicode_dealloc 0.7; pthread_self 0.5; method_vectorcall 0.5; PyObject_Free 0.5; PyObject_CallOneArg 0.4; PyLong_FromVoidPtr 0.3
+  3.66% fmt datetime: digits                   rust code 3.0; type check / struct read (inline) 0.4; memcpy call 0.3
+  2.92% other rust/pyo3 glue                   memcpy call 0.6; _RNvCsc9XIWhJfCDZ_7__encore20___pyfunction_default 0.6; arargsNtB6_13NoVarkeywordsECsc9XIWhJfCDZ_7__encore 0.5; alloc/free/dealloc 0.4; _8pyo3_ffi6object8PyObjectECsc9XIWhJfCDZ_7__encore 0.3
+  2.43% fmt: temp str creation                 memcpy call 1.1; alloc/free/dealloc 1.0
+by leaf kind: py_encode_basestring_ascii 26.8; _tlv_get_addr 13.3; _PyUnicodeWriter_WriteStr 7.7; encoder_listencode_obj 6.5; PyDict_Contains 6.3; _platform_memmove 5.0; encoder_encode_key_value 3.3; rust code 3.0; _PyObject_Free 2.7; long_to_decimal_string_internal 2.5; _PyObject_Malloc 2.1; PyDict_SetItem 2.1; memcpy call 2.0; PyDict_DelItem 1.7; alloc/free/dealloc 1.4; DYLD-STUB$$memcpy 1.3
+
+raw/w8d_givelast.pcs samples 30665
+ 65.43% OUTSIDE RUST (python/json)             py_encode_basestring_ascii 19.7; _tlv_get_addr 10.0; _PyUnicodeWriter_WriteStr 6.1; encoder_listencode_obj 4.7; _platform_memmove 3.7; PyDict_Contains 2.9; encoder_encode_key_value 2.2; _PyObject_Free 2.0; long_to_decimal_string_internal 1.7; PyDict_SetItem 1.6; _PyObject_Malloc 1.6; PyDict_DelItem 1.1; _Py_Dealloc 1.0; DYLD-STUB$$memcpy 0.9; dictresize 0.9; PyUnicodeWriter_WriteStr 0.7; delitem_common 0.6; long_hash 0.6; unicode_dealloc 0.5; pthread_self 0.4; PyObject_Free 0.3; PyObject_CallOneArg 0.3
+  6.83% KEY str                                rust code 3.0; memcpy call 2.0; PyUnicode_DATA/KIND call 1.0; Vec push/extend/capacity (inline) 0.7
+  5.44% fmt datetime: digits                   rust code 4.4; type check / struct read (inline) 0.6; memcpy call 0.4
+  4.60% VALUE str                              rust code 2.4; memcpy call 1.2; PyUnicode_DATA/KIND call 0.5; Vec push/extend/capacity (inline) 0.4
+  3.40% fmt: temp str creation                 memcpy call 1.6; alloc/free/dealloc 1.4
+  2.71% SEPARATORS                             memcpy call 1.9; Vec push/extend/capacity (inline) 0.8
+  2.03% other rust/pyo3 glue                   memcpy call 0.4; _RNvCsc9XIWhJfCDZ_7__encore20___pyfunction_default 0.4; arargsNtB6_13NoVarkeywordsECsc9XIWhJfCDZ_7__encore 0.4
+  1.86% PyDict_Next                            PyDict_Next 1.7
+  1.64% value(): type-check chain, prologue    rust code 0.9; PyType_IsSubtype 0.4; type check / struct read (inline) 0.3
+  1.56% VALUE int                              memcpy call 0.4; itoa 0.3; rust code 0.3
+  1.19% fmt: temp str free                     alloc/free/dealloc 1.0
+  0.97% fmt: copy temp str to out              memcpy call 0.4; Vec push/extend/capacity (inline) 0.3
+  0.91% container item refcount/bind           refcount (inline) 0.6
+  0.80% size (re)checks                        PyDict_Size 0.6
+  0.36% container loop/call/brackets
+by leaf kind: py_encode_basestring_ascii 19.7; rust code 12.4; _tlv_get_addr 10.0; memcpy call 8.4; _PyUnicodeWriter_WriteStr 6.1; encoder_listencode_obj 4.7; _platform_memmove 3.7; PyDict_Contains 2.9; alloc/free/dealloc 2.7; Vec push/extend/capacity (inline) 2.5; encoder_encode_key_value 2.2; PyUnicode_DATA/KIND call 2.0; _PyObject_Free 2.0; long_to_decimal_string_internal 1.7; PyDict_Next 1.7; PyDict_SetItem 1.6
+
+raw/w9_big_export.pcs samples 30566
+ 23.44% KEY str                                rust code 9.6; memcpy call 7.4; PyUnicode_DATA/KIND call 3.3; Vec push/extend/capacity (inline) 2.9
+ 16.03% VALUE str                              rust code 7.7; memcpy call 4.7; Vec push/extend/capacity (inline) 1.6; PyUnicode_DATA/KIND call 1.4; type check / struct read (inline) 0.3
+  9.31% SEPARATORS                             memcpy call 6.8; Vec push/extend/capacity (inline) 2.5
+  9.00% fmt datetime: digits                   rust code 7.2; type check / struct read (inline) 0.9; memcpy call 0.9
+  6.75% PyDict_Next                            PyDict_Next 6.3; rust code 0.5
+  5.79% VALUE int                              memcpy call 1.8; itoa 1.3; rust code 1.0; Vec push/extend/capacity (inline) 0.9; PyLong_AsLongLongAndOverflow 0.7
+  5.77% fmt: temp str creation                 memcpy call 2.8; alloc/free/dealloc 2.3; PyUnicode_DATA/KIND call 0.5
+  5.72% value(): type-check chain, prologue    rust code 3.4; PyType_IsSubtype 1.2; type check / struct read (inline) 1.1
+  3.76% fmt: copy temp str to out              memcpy call 2.0; Vec push/extend/capacity (inline) 1.0; PyUnicode_DATA/KIND call 0.6
+  3.62% fmt: temp str free                     alloc/free/dealloc 3.0; refcount (inline) 0.4
+  3.09% container item refcount/bind           refcount (inline) 2.2; rust code 0.9
+  2.54% size (re)checks                        PyDict_Size 1.8; rust code 0.7
+  1.79% final PyUnicode + copy                 memcpy call 1.7
+  1.30% OUTSIDE RUST (python/json)             _kernelrpc_mach_vm_deallocate_trap 1.1
+  1.11% container loop/call/brackets           rust code 0.9
+  0.90% fmt: dispatch/other                    rust code 0.9
+by leaf kind: rust code 32.9; memcpy call 28.0; Vec push/extend/capacity (inline) 9.1; PyDict_Next 6.3; PyUnicode_DATA/KIND call 5.9; alloc/free/dealloc 5.5; type check / struct read (inline) 2.8; refcount (inline) 2.7; PyDict_Size 1.8; itoa 1.3; PyType_IsSubtype 1.2; _kernelrpc_mach_vm_deallocate_trap 1.1; PyLong_AsLongLongAndOverflow 0.7; Py_Dealloc 0.2; mach_msg2_trap 0.1; madvise 0.0
+
+raw/w9b_big_str.pcs samples 29757
+ 78.88% VALUE str                              rust code 59.1; memcpy call 18.5; Vec push/extend/capacity (inline) 0.3
+  5.36% OUTSIDE RUST (python/json)             _kernelrpc_mach_vm_deallocate_trap 4.9
+  5.34% final PyUnicode + copy                 memcpy call 5.2
+  3.10% KEY str                                rust code 1.1; memcpy call 0.8; Vec push/extend/capacity (inline) 0.6; PyUnicode_DATA/KIND call 0.5
+  1.66% VALUE int                              memcpy call 0.6; PyLong_AsLongLongAndOverflow 0.3
+  1.53% SEPARATORS                             memcpy call 1.1; Vec push/extend/capacity (inline) 0.4
+  1.31% value(): type-check chain, prologue    rust code 0.8
+  0.99% PyDict_Next                            PyDict_Next 0.8
+  0.57% size (re)checks                        PyDict_Size 0.4
+  0.57% container item refcount/bind           refcount (inline) 0.4
+  0.54% container loop/call/brackets           rust code 0.4
+by leaf kind: rust code 62.2; memcpy call 26.1; _kernelrpc_mach_vm_deallocate_trap 4.9; Vec push/extend/capacity (inline) 1.6; PyDict_Next 0.8; PyUnicode_DATA/KIND call 0.8; type check / struct read (inline) 0.5; alloc/free/dealloc 0.5; refcount (inline) 0.4; PyDict_Size 0.4; PyLong_AsLongLongAndOverflow 0.3; itoa 0.3; PyType_IsSubtype 0.3; mach_msg2_trap 0.2; madvise 0.1; _kernelrpc_mach_vm_map_trap 0.0
+
+raw/wA_uuid.pcs samples 23167
+ 27.41% fmt UUID: digits                       rust code 27.2
+ 17.57% fmt: temp str creation                 alloc/free/dealloc 9.7; memcpy call 6.8; PyUnicode_DATA/KIND call 0.7; rust code 0.3
+ 11.47% fmt UUID: getattr int + u128           rust code 2.7; PyLong_Export 1.8; PyObject_GenericGetAttr 1.6; PyLong_FreeExport 1.5; member_get 1.0; PyNumber_Index 1.0; alloc/free/dealloc 0.9; PyObject_GetAttr 0.7
+  7.46% KEY str                                rust code 2.8; memcpy call 1.9; PyUnicode_DATA/KIND call 1.6; Vec push/extend/capacity (inline) 1.1
+  6.10% fmt: copy temp str to out              memcpy call 3.1; Vec push/extend/capacity (inline) 1.3; PyUnicode_DATA/KIND call 0.9; type check / struct read (inline) 0.7
+  5.15% fmt: temp str free                     alloc/free/dealloc 3.9; refcount (inline) 1.0
+  4.57% value(): type-check chain, prologue    rust code 1.8; PyType_IsSubtype 1.4; type check / struct read (inline) 1.2
+  4.11% SEPARATORS                             memcpy call 2.8; Vec push/extend/capacity (inline) 1.3
+  3.39% PyDict_Next                            PyDict_Next 2.0; rust code 1.4
+  3.26% VALUE str                              rust code 1.7; memcpy call 0.8; PyUnicode_DATA/KIND call 0.5
+  2.79% fmt: dispatch/other                    rust code 2.7
+  2.46% container item refcount/bind           refcount (inline) 2.1; rust code 0.3
+  1.52% size (re)checks                        PyDict_Size 1.0; rust code 0.4
+  1.10% container loop/call/brackets           rust code 1.0
+  0.83% final PyUnicode + copy                 memcpy call 0.8
+by leaf kind: rust code 42.9; memcpy call 16.2; alloc/free/dealloc 14.7; Vec push/extend/capacity (inline) 3.9; refcount (inline) 3.7; PyUnicode_DATA/KIND call 3.7; type check / struct read (inline) 2.4; PyDict_Next 2.0; PyLong_Export 1.8; PyObject_GenericGetAttr 1.6; PyLong_FreeExport 1.5; PyType_IsSubtype 1.4; member_get 1.0; PyNumber_Index 1.0; PyDict_Size 1.0; PyObject_GetAttr 0.7

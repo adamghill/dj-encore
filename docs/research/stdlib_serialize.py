@@ -14,7 +14,9 @@ to stock's before anything is timed. Uses tests/bench/django_bench.py's model an
 """
 
 import json
+import statistics
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests" / "bench"))
@@ -45,6 +47,18 @@ def one_chunk_iterencode(self, o, _one_shot=False):
     return STOCK_ITERENCODE(self, o, _one_shot=True)  # the C encoder: one tuple of chunks
 
 
+def timed(fn, repeat=40):
+    """Median ms per call, after a warm-up."""
+    for _ in range(3):
+        fn()
+    times = []
+    for _ in range(repeat):
+        start = time.perf_counter()
+        fn()
+        times.append(time.perf_counter() - start)
+    return statistics.median(times) * 1000
+
+
 def main():
     django_bench.setup()
     rows = list(django_bench.Car.objects.all()[:1000])
@@ -61,13 +75,13 @@ def main():
     for label, fn in cases.items():
         with stock():
             want = fn()
-            stock_ms = django_bench.timed(fn)
+            stock_ms = timed(fn)
         assert fn() == want, label
-        today_ms = django_bench.timed(fn)
+        today_ms = timed(fn)
         DjangoJSONEncoder.iterencode = one_chunk_iterencode
         try:
             assert fn() == want, label
-            chunk_ms = django_bench.timed(fn)
+            chunk_ms = timed(fn)
         finally:
             del DjangoJSONEncoder.iterencode
         print(

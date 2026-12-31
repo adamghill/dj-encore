@@ -1,0 +1,82 @@
+## json_script parts
+dumps small clean len=61                                               0.971 us  iqr 0.037
+translate small clean len=61                                           0.270 us  iqr 0.011
+3x str.replace small clean len=61                                      0.100 us  iqr 0.003
+format_html small clean len=61                                         1.816 us  iqr 0.068
+json_script small clean len=61                                         3.819 us  iqr 0.141
+dumps 100 clean len=23972                                             55.993 us  iqr 1.471
+translate 100 clean len=23972                                         23.802 us  iqr 0.537
+3x str.replace 100 clean len=23972                                    11.538 us  iqr 0.333
+format_html 100 clean len=23972                                        2.720 us  iqr 0.136
+json_script 100 clean len=23972                                       85.592 us  iqr 3.983
+dumps 100 one < len=23961                                             56.082 us  iqr 2.060
+translate 100 one < len=23961                                        219.587 us  iqr 5.801
+3x str.replace 100 one < len=23961                                    11.936 us  iqr 0.364
+format_html 100 one < len=23961                                        2.817 us  iqr 0.149
+json_script 100 one < len=23961                                      287.497 us  iqr 14.680
+dumps 100 & per row len=23682                                         56.129 us  iqr 1.907
+translate 100 & per row len=23682                                    230.466 us  iqr 7.573
+3x str.replace 100 & per row len=23682                                13.781 us  iqr 0.491
+format_html 100 & per row len=23682                                    2.772 us  iqr 0.145
+json_script 100 & per row len=23682                                  295.883 us  iqr 10.139
+dumps 1000 clean len=242673                                          559.049 us  iqr 30.326
+translate 1000 clean len=242673                                      239.032 us  iqr 9.419
+3x str.replace 1000 clean len=242673                                 118.239 us  iqr 4.675
+format_html 1000 clean len=242673                                     10.760 us  iqr 0.950
+json_script 1000 clean len=242673                                    792.713 us  iqr 31.297
+dumps 1000 one < len=242662                                          535.613 us  iqr 20.772
+translate 1000 one < len=242662                                     2276.833 us  iqr 95.874
+3x str.replace 1000 one < len=242662                                 122.316 us  iqr 4.541
+format_html 1000 one < len=242662                                     10.751 us  iqr 0.841
+json_script 1000 one < len=242662                                   2869.791 us  iqr 152.323
+dumps 1000 & per row len=238783                                      552.604 us  iqr 35.465
+translate 1000 & per row len=238783                                 2358.063 us  iqr 93.719
+3x str.replace 1000 & per row len=238783                             137.494 us  iqr 4.630
+format_html 1000 & per row len=238783                                 10.594 us  iqr 0.909
+json_script 1000 & per row len=238783                               2997.167 us  iqr 182.833
+## encoder pieces, tiny dict {'ok':True,'id':1}
+pass                                                                   3.8 ns  iqr 0.1
+json.dumps(o)  plain, cached stock encoder                           880.5 ns  iqr 16.7
+json.dumps(o, cls=C)                                                 798.5 ns  iqr 16.2
+C() all kwargs                                                       314.5 ns  iqr 6.6
+C()                                                                  144.8 ns  iqr 6.4
+object.__new__(C)                                                     67.0 ns  iqr 2.8
+enc.encode(o)                                                        281.6 ns  iqr 8.5
+R(o,d,True,', ',': ')                                                138.5 ns  iqr 4.3
+R({}...)                                                             105.6 ns  iqr 2.2
+R(None...)                                                            88.0 ns  iqr 3.3
+enc.default bind                                                      27.3 ns  iqr 1.3
+STOCK_ENCODE(enc,o)                                                  803.6 ns  iqr 17.1
+give-up at root: R(object)                                            80.1 ns  iqr 3.1
+## what the rust time is made of, 1000 rows of the page: ns per row, dropping columns
+whole 555.4 us; keys+structure (None values) 199.9 us
+  id               7.2 us/1000
+  uuid           118.9 us/1000
+  vin             16.9 us/1000
+  owner           26.9 us/1000
+  year             4.1 us/1000
+  color            6.2 us/1000
+  price           55.2 us/1000
+  created_at      48.2 us/1000
+  updated_at      56.2 us/1000
+copy of 2456674 bytes into a new str (bytearray.decode ascii)        195.329 us  iqr 6.463
+rust encode 10000 rows                                              5747.833 us  iqr 199.813
+## claimed: floats, long strings
+10000 floats (2dp)                                                  1461.969 us  iqr 65.062
+1000 x 200-char strings                                              102.385 us  iqr 5.485
+10000 utc datetimes                                                  587.389 us  iqr 23.236
+10000 ZoneInfo datetimes                                             896.385 us  iqr 30.219
+10000 Decimals                                                       579.524 us  iqr 19.104
+10000 UUIDs                                                         1201.167 us  iqr 46.202
+## forms.JSONField, JSONField.validate
+has_changed, unchanged native spec                                     7.762 us  iqr 0.401
+  dumps(nat, sort_keys=True)                                           2.277 us  iqr 0.103
+  dumps(nat)                                                           1.061 us  iqr 0.040
+  prepare_value (ensure_ascii=False)                                   2.610 us  iqr 0.115
+model JSONField.validate(spec)                                         1.429 us  iqr 0.058
+get_db_prep_save(spec)                                                 1.921 us  iqr 0.084
+## html-ish json_script: 100 rows with a 400-char HTML body
+dumps len=42890                                                       26.061 us  iqr 0.989
+translate                                                           1146.153 us  iqr 28.459
+3x replace                                                           193.720 us  iqr 4.794
+json_script                                                         1186.708 us  iqr 46.601
