@@ -1,0 +1,426 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -11,6 +11,7 @@
+ # No abi3: the engine reads str and datetime objects through CPython's C API (PyUnicode_DATA,
+ # PyDateTime_GET_*), which the stable ABI doesn't offer. Wheels are per Python version.
+ itoa = "1"
++zmij = "1"
+ pyo3 = { version = "0.30", features = ["extension-module"] }
+ 
+ [profile.release]
+--- a/python/dj_encore/encoder.py
++++ b/python/dj_encore/encoder.py
+@@ -71,7 +71,7 @@
+     try:
+         if (
+             _encode_payload
+-            and self.ensure_ascii is True
++            and (self.ensure_ascii is True or self.ensure_ascii is False)
+             and self.indent is None
+             and self.sort_keys is False
+             and type(self).iterencode is _ITERENCODE
+@@ -82,7 +82,7 @@
+             allow_nan = self.allow_nan
+             if allow_nan is True or allow_nan is False:
+                 out = _encore.encode(
+-                    o, self.default, allow_nan, self.item_separator, self.key_separator
++                    o, self.default, allow_nan, self.ensure_ascii, self.item_separator, self.key_separator
+                 )
+                 if out is not None:
+                     return out
+--- a/python/dj_encore/selfcheck.py
++++ b/python/dj_encore/selfcheck.py
+@@ -121,7 +121,7 @@
+         for kwargs in ({}, {"separators": (",", ":")}):
+             enc = encoder_class(**kwargs)
+             got = _encore.encode(
+-                value, enc.default, enc.allow_nan, enc.item_separator, enc.key_separator
++                value, enc.default, enc.allow_nan, True, enc.item_separator, enc.key_separator
+             )
+             if got != stock_encode(enc, value):
+                 problem = f"its output differs from this Python's json module ({kwargs})"
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -61,10 +61,15 @@
+     fn PyMethod_Function(method: *mut ffi::PyObject) -> *mut ffi::PyObject;
+ }
+ 
++pub(crate) enum Formatted<'py> {
++    Buf(Buf),
++    Str(Bound<'py, PyAny>),
++}
++
+ /// Small ASCII writer on the stack: every formatted value is ASCII and at most ~40 bytes.
+-struct Buf {
+-    data: [u8; 48],
+-    len: usize,
++pub(crate) struct Buf {
++    pub(crate) data: [u8; 48],
++    pub(crate) len: usize,
+ }
+ 
+ /// "00" to "99", for writing two digits at a time.
+@@ -218,7 +223,7 @@
+     state: &State,
+     o: &Bound<'py, PyAny>,
+     sub_ms_no_fraction: bool,
+-) -> PyResult<Option<Bound<'py, PyAny>>> {
++) -> PyResult<Option<Formatted<'py>>> {
+     let p = o.as_ptr();
+     let mut buf = Buf::new();
+     unsafe {
+@@ -261,11 +266,11 @@
+             }
+         }
+     }
+-    buf.to_str(py).map(Some)
++    Ok(Some(Formatted::Buf(buf)))
+ }
+ 
+ /// Django's `duration_iso_string`: `[-]P{days}DT{HH}H{MM}M{SS}[.ffffff]S` of the absolute value.
+-fn timedelta<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py, PyAny>>> {
++fn timedelta<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Formatted<'py>>> {
+     let total = unsafe { delta_micros(o.as_ptr()) };
+     let abs = total.unsigned_abs();
+     let days = abs / 86_400_000_000;
+@@ -293,11 +298,11 @@
+         buf.padded(micros, 6);
+     }
+     buf.byte(b'S');
+-    buf.to_str(py).map(Some)
++    Ok(Some(Formatted::Buf(buf)))
+ }
+ 
+ /// `str(uuid)`: 8-4-4-4-12 lowercase hex of its `int`.
+-fn uuid<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py, PyAny>>> {
++fn uuid<'py>(py: Python<'py>, o: &Bound<'py, PyAny>) -> PyResult<Option<Formatted<'py>>> {
+     let Ok(value) = o.getattr(pyo3::intern!(py, "int"))?.extract::<u128>() else {
+         return Ok(None); // not what UUID() makes: stock's '%032x' decides
+     };
+@@ -309,7 +314,7 @@
+         }
+         buf.byte(HEX[((value >> (124 - 4 * i)) & 0xf) as usize]);
+     }
+-    buf.to_str(py).map(Some)
++    Ok(Some(Formatted::Buf(buf)))
+ }
+ 
+ /// `o` formatted as Django's `default` would, or None when stock's `default` must run.
+@@ -317,7 +322,7 @@
+     py: Python<'py>,
+     state: &State,
+     o: &Bound<'py, PyAny>,
+-) -> PyResult<Option<Bound<'py, PyAny>>> {
++) -> PyResult<Option<Formatted<'py>>> {
+     let mask = MASK.load(Relaxed);
+     let p = o.as_ptr();
+     let tp = unsafe { ffi::Py_TYPE(p) } as *mut ffi::PyObject;
+@@ -335,7 +340,7 @@
+                     ffi::PyDateTime_GET_MONTH(p),
+                     ffi::PyDateTime_GET_DAY(p),
+                 );
+-                return buf.to_str(py).map(Some);
++                return Ok(Some(Formatted::Buf(buf)));
+             }
+         } else if ffi::PyTime_CheckExact(p) != 0 {
+             // An aware time raises in stock; any tzinfo at all goes there
+@@ -349,7 +354,7 @@
+                     ffi::PyDateTime_TIME_GET_MICROSECOND(p),
+                     mask & SUB_MS_NO_FRACTION != 0,
+                 );
+-                return buf.to_str(py).map(Some);
++                return Ok(Some(Formatted::Buf(buf)));
+             }
+         } else if ffi::PyDelta_CheckExact(p) != 0 {
+             if mask & TIMEDELTA != 0 {
+@@ -357,7 +362,7 @@
+             }
+         } else if tp == state.decimal.as_ptr() {
+             if mask & DECIMAL != 0 {
+-                return o.str().map(|s| Some(s.into_any())); // _decimal's own __str__
++                return o.str().map(|s| Some(Formatted::Str(s.into_any()))); // _decimal's own __str__
+             }
+         } else if tp == state.uuid.as_ptr() && mask & UUID != 0 {
+             return uuid(py, o);
+@@ -378,7 +383,10 @@
+         .ok_or_else(|| PyRuntimeError::new_err("dj_encore._encore.init() wasn't called"))?;
+     if let Some(out) = format_type(py, state, o)? {
+         DEFAULT_RUST.fetch_add(1, Relaxed);
+-        return Ok(out);
++        return match out {
++            Formatted::Buf(b) => b.to_str(py),
++            Formatted::Str(s) => Ok(s),
++        };
+     }
+     DEFAULT_STOCK.fetch_add(1, Relaxed);
+     state.stock_default.bind(py).call1((encoder, o))
+@@ -390,11 +398,13 @@
+ /// `sort_keys`, `iterencode`, `json.encoder`'s functions). `default` is `self.default`: Django's
+ /// types are formatted here only if it is dj-encore's, bound to this encoder.
+ #[pyfunction]
++#[allow(clippy::too_many_arguments)]
+ fn encode<'py>(
+     py: Python<'py>,
+     o: &Bound<'py, PyAny>,
+     default: &Bound<'py, PyAny>,
+     allow_nan: bool,
++    ensure_ascii: bool,
+     item_separator: &Bound<'py, PyAny>,
+     key_separator: &Bound<'py, PyAny>,
+ ) -> PyResult<Option<Bound<'py, PyAny>>> {
+@@ -413,13 +423,19 @@
+         ffi::Py_TYPE(d) as *mut ffi::PyObject == state.method.as_ptr()
+             && PyMethod_Function(d) == state.default.as_ptr()
+     };
+-    let mut enc = narrow::Encoder::new(py, state, format_types, allow_nan, item_sep, key_sep);
++    let mut enc = narrow::Encoder::new(py, state, format_types, allow_nan, ensure_ascii, item_sep, key_sep);
+     if !unsafe { enc.value(o.as_ptr()) } {
+         GAVE_UP.fetch_add(1, Relaxed);
+         return Ok(None);
+     }
+     ENCODED.fetch_add(1, Relaxed);
+     let out = &enc.out;
++    if !ensure_ascii && !out.is_ascii() {
++        return unsafe {
++            let s = ffi::PyUnicode_DecodeUTF8(out.as_ptr().cast(), out.len() as _, c"surrogatepass".as_ptr());
++            if s.is_null() { Err(PyErr::fetch(py)) } else { Ok(Some(Bound::from_owned_ptr(py, s))) }
++        };
++    }
+     unsafe {
+         let s = ffi::PyUnicode_New(out.len() as ffi::Py_ssize_t, 127);
+         if s.is_null() {
+--- a/src/narrow.rs
++++ b/src/narrow.rs
+@@ -85,6 +85,85 @@
+     bytes.is_ascii().then_some(bytes)
+ }
+ 
++/// How many leading bytes need no escaping, 16 at a time (the compiler vectorizes the inner loop).
++#[inline]
++fn clean_prefix(bytes: &[u8], max: u8) -> usize {
++    let mut n = 0;
++    for chunk in bytes.chunks_exact(16) {
++        let mut bad = 0u8;
++        for &b in chunk {
++            bad |= (b < 0x20) as u8 | (b == b'"') as u8 | (b == b'\\') as u8 | (b > max) as u8;
++        }
++        if bad != 0 {
++            return n;
++        }
++        n += 16;
++    }
++    n
++}
++
++/// `float.__repr__`: zmij's shortest digits, in CPython's layout.
++fn write_float(out: &mut Vec<u8>, v: f64) {
++    if v.is_sign_negative() {
++        out.push(b'-');
++    }
++    let v = v.abs();
++    if v == 0.0 {
++        out.extend_from_slice(b"0.0");
++        return;
++    }
++    let mut buf = zmij::Buffer::new();
++    let text = buf.format_finite(v).as_bytes();
++    let mut digits = [0u8; 40];
++    let (mut n, mut point, mut exp, mut i) = (0usize, None, 0i32, 0usize);
++    while i < text.len() {
++        match text[i] {
++            b'.' => point = Some(n),
++            b'e' => {
++                exp = std::str::from_utf8(&text[i + 1..]).unwrap().parse().unwrap();
++                break;
++            }
++            d => {
++                digits[n] = d;
++                n += 1;
++            }
++        }
++        i += 1;
++    }
++    let mut decpt = point.unwrap_or(n) as i32 + exp;
++    let lead = digits[..n].iter().take_while(|&&d| d == b'0').count();
++    decpt -= lead as i32;
++    while digits[n - 1] == b'0' {
++        n -= 1;
++    }
++    let d = &digits[lead..n];
++    if decpt <= -4 || decpt > 16 {
++        out.push(d[0]);
++        if d.len() > 1 {
++            out.push(b'.');
++            out.extend_from_slice(&d[1..]);
++        }
++        let e = decpt - 1;
++        out.extend_from_slice(if e < 0 { b"e-" } else { b"e+" });
++        if e.abs() < 10 {
++            out.push(b'0');
++        }
++        out.extend_from_slice(itoa::Buffer::new().format(e.abs()).as_bytes());
++    } else if decpt <= 0 {
++        out.extend_from_slice(b"0.");
++        out.extend_from_slice(&b"0000"[..(-decpt) as usize]);
++        out.extend_from_slice(d);
++    } else if d.len() as i32 <= decpt {
++        out.extend_from_slice(d);
++        out.extend_from_slice(&b"00000000000000000"[..decpt as usize - d.len()]);
++        out.extend_from_slice(b".0");
++    } else {
++        out.extend_from_slice(&d[..decpt as usize]);
++        out.push(b'.');
++        out.extend_from_slice(&d[decpt as usize..]);
++    }
++}
++
+ pub struct Encoder<'a, 'py> {
+     py: Python<'py>,
+     state: &'a crate::State,
+@@ -92,6 +171,7 @@
+     /// `self.default` is dj-encore's: Django's types may be formatted here
+     format_types: bool,
+     allow_nan: bool,
++    ensure_ascii: bool,
+     item_sep: &'a [u8],
+     key_sep: &'a [u8],
+     depth: u32,
+@@ -103,6 +183,7 @@
+         state: &'a crate::State,
+         format_types: bool,
+         allow_nan: bool,
++        ensure_ascii: bool,
+         item_sep: &'a [u8],
+         key_sep: &'a [u8],
+     ) -> Self {
+@@ -112,6 +193,7 @@
+             out: Vec::with_capacity(1024),
+             format_types,
+             allow_nan,
++            ensure_ascii,
+             item_sep,
+             key_sep,
+             depth: 0,
+@@ -123,17 +205,23 @@
+     unsafe fn string(&mut self, s: *mut ffi::PyObject) {
+         let len = ffi::PyUnicode_GET_LENGTH(s) as usize;
+         let data = ffi::PyUnicode_DATA(s);
++        if !self.ensure_ascii {
++            return self.string_utf8(s);
++        }
+         self.out.push(b'"');
+         match ffi::PyUnicode_KIND(s) {
+             ffi::PyUnicode_1BYTE_KIND => {
+                 let bytes = std::slice::from_raw_parts(data as *const u8, len);
+                 let mut start = 0;
+-                for (i, &b) in bytes.iter().enumerate() {
++                let mut i = clean_prefix(bytes, 0x7e);
++                while i < len {
++                    let b = bytes[i];
+                     if ESCAPE[b as usize] {
+                         self.out.extend_from_slice(&bytes[start..i]);
+                         escape_char(&mut self.out, b as u32);
+                         start = i + 1;
+                     }
++                    i += 1;
+                 }
+                 self.out.extend_from_slice(&bytes[start..]);
+             }
+@@ -151,6 +239,48 @@
+         self.out.push(b'"');
+     }
+ 
++    /// `escape_unicode` (ensure_ascii=False), as UTF-8 with surrogates passed through
++    unsafe fn string_utf8(&mut self, s: *mut ffi::PyObject) {
++        let len = ffi::PyUnicode_GET_LENGTH(s) as usize;
++        let data = ffi::PyUnicode_DATA(s);
++        self.out.push(b'"');
++        match ffi::PyUnicode_KIND(s) {
++            ffi::PyUnicode_1BYTE_KIND => {
++                let bytes = std::slice::from_raw_parts(data as *const u8, len);
++                let i = clean_prefix(bytes, 0x7f);
++                self.out.extend_from_slice(&bytes[..i]);
++                for &b in &bytes[i..] {
++                    self.raw(b as u32);
++                }
++            }
++            ffi::PyUnicode_2BYTE_KIND => {
++                for &u in std::slice::from_raw_parts(data as *const u16, len) {
++                    self.raw(u as u32);
++                }
++            }
++            _ => {
++                for &u in std::slice::from_raw_parts(data as *const u32, len) {
++                    self.raw(u);
++                }
++            }
++        }
++        self.out.push(b'"');
++    }
++
++    #[inline]
++    fn raw(&mut self, c: u32) {
++        match c {
++            0x7f => self.out.push(0x7f),
++            0..=0x7e => escape_char(&mut self.out, c),
++            0x80..=0x7ff => self.out.extend_from_slice(&[0xc0 | (c >> 6) as u8, 0x80 | (c & 0x3f) as u8]),
++            0x800..=0xffff => self.out.extend_from_slice(&[
++                0xe0 | (c >> 12) as u8, 0x80 | (c >> 6 & 0x3f) as u8, 0x80 | (c & 0x3f) as u8]),
++            _ => self.out.extend_from_slice(&[
++                0xf0 | (c >> 18) as u8, 0x80 | (c >> 12 & 0x3f) as u8,
++                0x80 | (c >> 6 & 0x3f) as u8, 0x80 | (c & 0x3f) as u8]),
++        }
++    }
++
+     /// The ASCII result of a C `tp_repr` (int, float), copied, or false if it failed (an int
+     /// past the digit limit: stock raises the same error).
+     unsafe fn repr(&mut self, repr: ffi::reprfunc, o: *mut ffi::PyObject) -> bool {
+@@ -206,10 +336,8 @@
+             });
+             return true;
+         }
+-        match (*std::ptr::addr_of!(ffi::PyFloat_Type)).tp_repr {
+-            Some(repr) => self.repr(repr, o),
+-            None => false,
+-        }
++        write_float(&mut self.out, v);
++        true
+     }
+ 
+     /// A dict key, coerced as `encoder_encode_key_value`: str, float, True/False/None, int.
+@@ -284,14 +412,17 @@
+         }
+         let bound = Bound::from_borrowed_ptr(self.py, o);
+         match crate::format_type(self.py, self.state, &bound) {
+-            Ok(Some(s)) => {
+-                // Formatted output is ASCII without characters to escape
++            Ok(Some(f)) => {
+                 self.out.push(b'"');
+-                let p = s.as_ptr();
+-                let len = ffi::PyUnicode_GET_LENGTH(p) as usize;
+-                let data = ffi::PyUnicode_DATA(p) as *const u8;
+-                self.out
+-                    .extend_from_slice(std::slice::from_raw_parts(data, len));
++                match f {
++                    crate::Formatted::Buf(b) => self.out.extend_from_slice(&b.data[..b.len]),
++                    crate::Formatted::Str(s) => {
++                        let p = s.as_ptr();
++                        let len = ffi::PyUnicode_GET_LENGTH(p) as usize;
++                        let data = ffi::PyUnicode_DATA(p) as *const u8;
++                        self.out.extend_from_slice(std::slice::from_raw_parts(data, len));
++                    }
++                }
+                 self.out.push(b'"');
+                 true
+             }
+--- a/tests/unit/test_django_62.py
++++ b/tests/unit/test_django_62.py
+@@ -136,7 +136,7 @@
+ def test_fuzz_narrow_encoder(django_default, rule, value):
+     enc = DjangoJSONEncoder()
+     with engine_rule(rule):
+-        got = _encore.encode(value, enc.default, True, ", ", ": ")
++        got = _encore.encode(value, enc.default, True, True, ", ", ": ")
+     assert got == json.dumps(value, default=functools.partial(django_default, enc))
+ 
+ 

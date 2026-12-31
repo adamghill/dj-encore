@@ -14,3 +14,7 @@ tested). Run the third-party ones in an isolated env, e.g.
 - `stdlib_serialize.py`: ADR 0012. `serializers.serialize` end to end with a one-chunk
   `iterencode` prototype, on `tests/bench/django_bench.py`'s rows.
 - `narrow-prototype/`: the narrow encoder of ADR 0011 (code, tests, benchmarks; see its README).
+- `small-gains/`: ADR 0015. `prototype.diff` (against 0.1.0: floats, string scanning, direct
+  writes, `ensure_ascii=False`), `kinds.py` (ns per value of each type, stock against
+  dj-encore) and `serializer_hook.py` (`serializers.serialize` with a `json.dump` stand-in; the
+  hook itself needs the prototype).
