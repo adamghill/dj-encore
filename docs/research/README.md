@@ -18,3 +18,4 @@ tested). Run the third-party ones in an isolated env, e.g.
   writes, `ensure_ascii=False`), `kinds.py` (ns per value of each type, stock against
   dj-encore) and `serializer_hook.py` (`serializers.serialize` with a `json.dump` stand-in; the
   hook itself needs the prototype).
+- `cpu-profile/`: ADRs 0016-0025. CPU profiles of 0.1.0 and the workloads behind them (see its README).
