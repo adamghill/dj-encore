@@ -246,7 +246,7 @@ dev = [
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "maturin", specifier = ">=1.5,<2" },
     { name = "nox" },
-    { name = "pytest" },
+    { name = "pytest", specifier = ">=9" },
     { name = "pytest-cov" },
     { name = "ruff" },
     { name = "ty" },

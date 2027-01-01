@@ -52,7 +52,7 @@ dev = [
     "ruff",
     "ty",
     "nox",
-    "pytest",
+    "pytest>=9",
     "pytest-cov",
     "hypothesis>=6.100",
     "tzdata",
@@ -68,7 +68,7 @@ module-name = "dj_encore._encore"
 features = ["pyo3/extension-module"]
 # Wheels are per Python version (cp311-cp315), not abi3: see Cargo.toml.
 
-[tool.pytest.ini_options]
+[tool.pytest]
 testpaths = ["tests/unit"]
 pythonpath = ["tests", "tests/unit"]
 
@@ -120,3 +120,6 @@ include = ["python"]
 
 [tool.ty.environment]
 python = ".venv"
+
+[tool.django-lib-conventions.skip]
+typeguard = "there are few type hints to check yet (see dj-bebop's docs/conventions.md)"
